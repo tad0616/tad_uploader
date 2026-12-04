@@ -212,3 +212,8 @@ pip-log.txt
 
 #Mr Developer
 .mr.developer.cfg
+
+# 本機稽核追蹤檔（含漏洞細節，不入庫）
+MODULE-CHECK.md
+TEST-CHECKLIST.md
+handoff.md

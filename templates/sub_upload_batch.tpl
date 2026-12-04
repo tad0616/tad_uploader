@@ -13,7 +13,7 @@
         <div class="col-sm-4">
             <select name="cat_sn" size="1" class="form-control form-select">
                 <{if $smarty.session.tad_upload_adm|default:false}>
-                    <option value=""><{$smarty.const._MD_TADUP_ROOT}></div>
+                    <option value=""><{$smarty.const._MD_TADUP_ROOT}></option>
                 <{/if}>
                 <{$cate_select|default:''}>
             </select>
@@ -39,13 +39,13 @@
                 <td style="word-wrap: break-word;">
                     <div class="form-check-inline checkbox-inline">
                         <label class="form-check-label">
-                            <input type="checkbox" name="files[<{$f.filename}>]" value="<{$f.file}>"  class="form-check-input" checked>
-                            <{$f.file}>
+                            <input type="checkbox" name="files[<{$f.filename|escape}>]" value="<{$f.file|escape}>"  class="form-check-input" checked>
+                            <{$f.file|escape}>
                         </label>
                     </div>
                 </td>
                 <td>
-                    <input type="text" name="cf_desc[<{$f.filename}>]" value="<{$f.filename}>" class="form-control">
+                    <input type="text" name="cf_desc[<{$f.filename|escape}>]" value="<{$f.filename|escape}>" class="form-control">
                 </td>
             </tr>
         <{/foreach}>
@@ -53,6 +53,7 @@
 
     <div class="text-center">
         <input type="hidden" name="op" value="import" />
+        <{$token_form|default:''}>
         <button type="submit" class="btn btn-primary">
             <{$smarty.const._MD_BATCH_SAVE}>
         </button>

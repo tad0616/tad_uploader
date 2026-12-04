@@ -2,7 +2,7 @@
 use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
 use XoopsModules\Tadtools\FooTable;
-use XoopsModules\Tadtools\SweetAlert;
+use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_uploader\Tools;
 /*-----------引入檔案區--------------*/
@@ -35,6 +35,10 @@ $cat_enable    = Request::getInt('cat_enable');
 $catalog       = Request::getArray('catalog');
 $catalog_up    = Request::getArray('catalog_up');
 $name          = Request::getString('name');
+
+if (in_array($op, ['add_tad_uploader', 'update_data', 'del_file', 'batch_dir_tools', 'batch_file_tools', 'save_cat_desc', 'delete_tad_uploader'], true)) {
+    chk_post_token();
+}
 
 switch ($op) {
     //分類設定
@@ -105,6 +109,8 @@ switch ($op) {
 
 /*-----------秀出結果區--------------*/
 $xoopsTpl->assign('now_op', $op);
+Utility::token_form();
+$xoopsTpl->assign('xoops_token', $GLOBALS['xoopsSecurity']->createToken());
 $xoopsTpl->assign('toolbar', Utility::toolbar_bootstrap($interface_menu, false, $interface_icon));
 $xoTheme->addStylesheet('modules/tad_uploader/css/module.css');
 require_once XOOPS_ROOT_PATH . '/footer.php';
@@ -121,6 +127,13 @@ function list_all_data($the_cat_sn = 0)
     //目前路徑
     $categoryHelper = new CategoryHelper('tad_uploader', 'cat_sn', 'of_cat_sn', 'cat_title');
     $arr            = $categoryHelper->getCategoryPath($the_cat_sn);
+    //tad_breadcrumb() 直接輸出名稱，須先跳脫（第 0 項是 CategoryHelper 產生的首頁圖示 HTML，不跳脫）
+    foreach ($arr as $id => &$cate) {
+        if ($id) {
+            $cate['cat_title'] = htmlspecialchars((string) $cate['cat_title'], ENT_QUOTES, 'UTF-8');
+        }
+    }
+    unset($cate);
     // $arr = get_tad_uploader_cate_path($the_cat_sn);
     $path = Utility::tad_breadcrumb($the_cat_sn, $arr, 'index.php', 'of_cat_sn', 'cat_title');
 
@@ -163,9 +176,11 @@ function list_all_data($the_cat_sn = 0)
     $result = Utility::query($sql, 'i', [$the_cat_sn]);
     $cate   = $xoopsDB->fetchArray($result);
 
-    foreach ($cate as $k => $v) {
-        $$k = $v;
-        $xoopsTpl->assign($k, $v);
+    if (is_array($cate)) {
+        $cate['cat_desc'] = nl2br(htmlspecialchars((string) $cate['cat_desc'], ENT_QUOTES, 'UTF-8'));
+        foreach ($cate as $k => $v) {
+            $xoopsTpl->assign($k, $v);
+        }
     }
 
     $xoopsTpl->assign('upform', $upform);
@@ -184,10 +199,14 @@ function list_all_data($the_cat_sn = 0)
     $xoopsTpl->assign('only_show_desc', $xoopsModuleConfig['only_show_desc']);
     $xoopsTpl->assign('icon_width', '130px');
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render('delete_tad_uploader_func', "index.php?op=delete_tad_uploader&of_cat_sn={$the_cat_sn}&cat_sn=", 'cat_sn');
-    $SweetAlert2 = new SweetAlert();
-    $SweetAlert2->render('delete_file_func', "index.php?op=del_file&of_cat_sn={$the_cat_sn}&cfsn=", 'cfsn');
+    //刪除改以 POST＋token 送出
+    $token       = $GLOBALS['xoopsSecurity']->createToken();
+    $SweetAlert  = new SweetAlert2();
+    $SweetAlert->setVar('method', 'post');
+    $SweetAlert->render('delete_tad_uploader_func', "index.php?op=delete_tad_uploader&of_cat_sn={$the_cat_sn}&XOOPS_TOKEN_REQUEST={$token}&cat_sn=", 'cat_sn');
+    $SweetAlert2 = new SweetAlert2();
+    $SweetAlert2->setVar('method', 'post');
+    $SweetAlert2->render('delete_file_func', "index.php?op=del_file&of_cat_sn={$the_cat_sn}&XOOPS_TOKEN_REQUEST={$token}&cfsn=", 'cfsn');
 }
 
 //抓取底下目錄
@@ -216,7 +235,7 @@ function get_folder_list($the_cat_sn = '', $check_up_power = '')
         $all[$i]['cat_title']  = $cat_title;
         $all[$i]['file_num']   = $file_num;
         $all[$i]['cat_count']  = $cat_count;
-        $all[$i]['cat_desc']   = $cat_desc;
+        $all[$i]['cat_desc']   = nl2br(htmlspecialchars((string) $cat_desc, ENT_QUOTES, 'UTF-8'));
         $i++;
     }
 
@@ -235,7 +254,8 @@ function get_files_list($the_cat_sn = '', $check_up_power = '')
     $all = [];
     $i   = 0;
     while (list($cfsn, $cat_sn, $uid, $cf_name, $cf_desc, $cf_type, $cf_size, $cf_count, $up_date, $file_url) = $xoopsDB->fetchRow($result)) {
-        $ff = get_file_by_cfsn($cfsn);
+        //外部連結沒有 files_center 紀錄
+        $ff = get_file_by_cfsn($cfsn) ?: ['kind' => '', 'hash_filename' => ''];
         if ('img' === $ff['kind']) {
             list($width, $height, $type, $attr) = getimagesize(XOOPS_ROOT_PATH . "/uploads/tad_uploader/user_{$uid}/image/.thumbs/{$ff['hash_filename']}");
             $pic                                = XOOPS_URL . "/uploads/tad_uploader/user_{$uid}/image/.thumbs/{$ff['hash_filename']}";
@@ -244,8 +264,8 @@ function get_files_list($the_cat_sn = '', $check_up_power = '')
         }
 
         $size    = roundsize($cf_size);
-        $cf_desc = nl2br($cf_desc);
         $cf_desc = (empty($cf_desc)) ? $cf_name : $cf_desc;
+        $cf_desc = nl2br(htmlspecialchars((string) $cf_desc, ENT_QUOTES, 'UTF-8'));
 
         $fname = mb_strtolower($cf_name);
         if ('1' == $xoopsModuleConfig['only_show_desc']) {
@@ -293,11 +313,22 @@ function roundsize($size)
 function update_tad_uploader($col_name = '', $col_val = '', $cat_sn = '')
 {
     global $xoopsDB;
-    if (!Tools::check_up_power('catalog', $cat_sn)) {
-        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_UPLOADED_AND_NO_POWER);
+    if (empty($cat_sn) || !in_array($col_name, ['cat_title', 'cat_desc', 'of_cat_sn'], true)) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
+    }
+    chk_cat_up_power($cat_sn);
+
+    if ('of_cat_sn' === $col_name) {
+        //搬到新上層：須有新上層的上傳權限，且不可搬到自己或自己的子目錄下
+        $col_val = (int) $col_val;
+        chk_cat_up_power($col_val);
+        $categoryHelper = new CategoryHelper('tad_uploader', 'cat_sn', 'of_cat_sn', 'cat_title');
+        $sub_cat_sns    = array_keys($categoryHelper->getSubCategories($cat_sn));
+        if ($col_val === (int) $cat_sn || in_array($col_val, array_map('intval', $sub_cat_sns), true)) {
+            redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
+        }
     }
 
-    $col_name = $xoopsDB->escape($col_name);
     $sql      = 'UPDATE `' . $xoopsDB->prefix('tad_uploader') . '` SET `' . $col_name . '` = ? WHERE `cat_sn` = ?';
     Utility::query($sql, 'si', [$col_val, $cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR3);
 
@@ -307,8 +338,13 @@ function update_tad_uploader($col_name = '', $col_val = '', $cat_sn = '')
 //更新tad_uploader_data現有資料
 function update_data()
 {
-    foreach ($_POST['cf_desc'] as $cfsn => $cf_desc) {
-        $cfsn = update_tad_uploader_file($cfsn, 'cf_desc', $cf_desc);
+    foreach ((array) Request::getArray('cf_desc', [], 'POST') as $cfsn => $cf_desc) {
+        $file = get_file((int) $cfsn);
+        if (empty($file)) {
+            continue;
+        }
+        chk_file_power($file);
+        update_tad_uploader_file((int) $cfsn, 'cf_desc', (string) $cf_desc);
     }
 }
 
@@ -356,8 +392,14 @@ function movefile($select_files = [], $new_cat_sn = '')
         redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_SELECTED_FILE);
     }
 
+    chk_cat_up_power($new_cat_sn);
     foreach ($select_files as $cfsn => $cf_name) {
-        update_tad_uploader_file($cfsn, 'cat_sn', $new_cat_sn);
+        $file = get_file((int) $cfsn);
+        if (empty($file)) {
+            continue;
+        }
+        chk_file_power($file);
+        update_tad_uploader_file((int) $cfsn, 'cat_sn', (int) $new_cat_sn);
     }
 }
 

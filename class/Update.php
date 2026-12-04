@@ -338,4 +338,34 @@ class Update
 
         return true;
     }
+
+    //舊版批次匯入把伺服器絕對路徑（.../uploads/tad_uploader/user_{uid}/{cfsn}_檔名）存進 original_filename
+    private static $original_filename_where = "`col_name` = 'cfsn'
+        AND `original_filename` LIKE '%/uploads/tad\\_uploader/user\\_%/%'
+        AND SUBSTRING_INDEX(`original_filename`, '/', -1) LIKE CONCAT(`col_sn`, '\\_%')";
+
+    public static function chk_original_filename()
+    {
+        global $xoopsDB;
+        $sql    = 'SELECT COUNT(*) FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . '` WHERE ' . self::$original_filename_where;
+        $result = $xoopsDB->query($sql);
+        if (!$result) {
+            return false;
+        }
+        list($count) = $xoopsDB->fetchRow($result);
+
+        return $count > 0;
+    }
+
+    //改回純檔名：取路徑最後一段並去掉「{cfsn}_」前綴
+    public static function go_original_filename()
+    {
+        global $xoopsDB;
+        $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_files_center') . "`
+        SET `original_filename` = SUBSTRING(SUBSTRING_INDEX(`original_filename`, '/', -1), CHAR_LENGTH(`col_sn`) + 2)
+        WHERE " . self::$original_filename_where;
+        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+
+        return true;
+    }
 }

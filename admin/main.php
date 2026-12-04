@@ -1,7 +1,7 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
-use XoopsModules\Tadtools\SweetAlert;
+use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tadtools\Ztree;
 /*-----------引入檔案區--------------*/
@@ -14,6 +14,10 @@ $op = Request::getString('op');
 $cat_sn = Request::getInt('cat_sn');
 $of_cat_sn = Request::getInt('of_cat_sn');
 $cfsn = Request::getInt('cfsn');
+
+if (in_array($op, ['add_tad_uploader', 'delete_tad_uploader', 'del_file'], true)) {
+    chk_post_token();
+}
 
 switch ($op) {
     case 'add_tad_uploader':
@@ -48,6 +52,7 @@ switch ($op) {
 
 /*-----------秀出結果區--------------*/
 $xoopsTpl->assign('now_op', $op);
+Utility::token_form();
 require_once __DIR__ . '/footer.php';
 
 /*-----------function區--------------*/
@@ -74,13 +79,34 @@ function list_tad_uploader_cate_tree($def_cat_sn = '')
         $font_style = $def_cat_sn == $cat_sn ? ", font:{'background-color':'yellow', 'color':'black'}" : '';
         //$open            = in_array($cat_sn, $path_arr) ? 'true' : 'false';
         $display_counter = empty($cate_count[$cat_sn]) ? '' : " ({$cate_count[$cat_sn]})";
-        $data[] = "{ id:{$cat_sn}, pId:{$of_cat_sn}, name:'{$cat_title}{$display_counter}', url:'main.php?cat_sn={$cat_sn}', open: true ,target:'_self' {$font_style}}";
+        $js_name = json_encode($cat_title . $display_counter,JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+        $data[] = "{ id:{$cat_sn}, pId:{$of_cat_sn}, name:{$js_name}, url:'main.php?cat_sn={$cat_sn}', open: true ,target:'_self' {$font_style}}";
     }
 
     $json = implode(",\n", $data);
 
     $Ztree = new Ztree('news_tree', $json, 'save_drag.php', 'save_sort.php', 'of_cat_sn', 'cat_sn');
     $ztree_code = $Ztree->render();
+    //TadTools Ztree 的 onDrop 每個節點各 POST 一次 save_sort.php，節點多或連續拖曳會超過 Protector dos_f5count 被靜默中止；
+    //改為每次拖曳只送 save_drag.php 與整批順序的 save_sort.php 兩個請求（須在 zTree 初始化後覆寫）
+    $token = $GLOBALS['xoopsSecurity']->createToken();
+    $ztree_code .= "<script>
+    $(function () {
+        var tree = $.fn.zTree.getZTreeObj('news_tree');
+        tree.setting.callback.onDrop = function (event, treeId, treeNodes, targetNode, moveType) {
+            if (!moveType || !treeNodes || !treeNodes.length) {
+                return;
+            }
+            var ids = $.map(tree.transformToArray(tree.getNodes()), function (n) { return n.id; });
+            $.post('save_drag.php', {of_cat_sn: treeNodes[0].pId, cat_sn: treeNodes[0].id, XOOPS_TOKEN_REQUEST: '{$token}'}, function (msg) {
+                $('#save_msg').html(msg);
+                $.post('save_sort.php', {cat_sn: ids, XOOPS_TOKEN_REQUEST: '{$token}'}, function (msg2) {
+                    $('#save_msg').append(' ' + msg2);
+                });
+            });
+        };
+    });
+    </script>";
     $xoopsTpl->assign('ztree_code', $ztree_code);
 
     return $data;
@@ -113,10 +139,14 @@ function list_tad_uploader($cat_sn = '')
     $xoopsTpl->assign('bar', $bar);
     $xoopsTpl->assign('total', $total);
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render('delete_tad_uploader_func', 'main.php?op=delete_tad_uploader&cat_sn=', 'cat_sn');
-    $SweetAlert2 = new SweetAlert();
-    $SweetAlert2->render('delete_file_func', "main.php?op=del_file&cat_sn={$cat_sn}&cfsn=", 'cfsn');
+    //刪除改以 POST＋token 送出
+    $token       = $GLOBALS['xoopsSecurity']->createToken();
+    $SweetAlert  = new SweetAlert2();
+    $SweetAlert->setVar('method', 'post');
+    $SweetAlert->render('delete_tad_uploader_func', "main.php?op=delete_tad_uploader&XOOPS_TOKEN_REQUEST={$token}&cat_sn=", 'cat_sn');
+    $SweetAlert2 = new SweetAlert2();
+    $SweetAlert2->setVar('method', 'post');
+    $SweetAlert2->render('delete_file_func', "main.php?op=del_file&cat_sn={$cat_sn}&XOOPS_TOKEN_REQUEST={$token}&cfsn=", 'cfsn');
 
 }
 
@@ -133,7 +163,7 @@ function get_cate_data($cat_sn = 0)
     list($cat_sn, $cat_title, $cat_desc, $cat_enable, $uid, $of_cat_sn, $cat_share, $cat_sort, $cat_count) = $xoopsDB->fetchRow($result);
 
     if ($cat_desc) {
-        $cat_desc = nl2br($cat_desc);
+        $cat_desc = nl2br(htmlspecialchars((string) $cat_desc, ENT_QUOTES, 'UTF-8'));
     }
 
     $uid_name = \XoopsUser::getUnameFromId($uid, 1);

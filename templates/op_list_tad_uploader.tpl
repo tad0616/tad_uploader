@@ -5,7 +5,7 @@
 
         <{if $cat_sn!="" and $now_op!="tad_uploader_cate_form"}>
             <div>
-                <h3><{$cate.cat_title}></h3>
+                <h3><{$cate.cat_title|escape}></h3>
                 <ul>
                     <li style="line-height:2;"><{$smarty.const._MA_TADUP_FILE_COUNTER}><{$smarty.const._TAD_FOR}><{$cate.cat_count}></li>
                     <li style="line-height:2;"><{$smarty.const._MA_TADUP_ENABLE}><{$smarty.const._TAD_FOR}><{if $cate.cat_enable|default:false}><i class="fa fa-check-circle text-success" aria-hidden="true"></i><{else}><i class="fa fa-times-circle text-secondary" aria-hidden="true"></i><{/if}></li>
@@ -22,12 +22,12 @@
         <{if $cat_sn!="" and $now_op!="tad_uploader_cate_form"}>
             <div class="row">
                 <div class="col-sm-4">
-                    <h3><a href="../index.php?of_cat_sn=<{$cat_sn|default:''}>"><{$cate.cat_title}></a></h3>
+                    <h3><a href="../index.php?of_cat_sn=<{$cat_sn|default:''}>"><{$cate.cat_title|escape}></a></h3>
                 </div>
                 <div class="col-sm-8 text-right text-end">
                     <div style="margin-top: 10px;">
                         <{if $now_op!="tad_uploader_cate_form" and $cat_sn}>
-                            <a href="javascript:delete_tad_uploader_func(<{$cate.cat_sn}>);" class="btn btn-danger <{if $cate.count > 0}>disabled<{/if}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
+                            <a href="javascript:delete_tad_uploader_func(<{$cate.cat_sn}>);" class="btn btn-danger <{if $cate.count|default:0 > 0}>disabled<{/if}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
                             <a href="main.php?op=tad_uploader_cate_form&cat_sn=<{$cat_sn|default:''}>" class="btn btn-warning"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
                         <{/if}>
                     </div>
@@ -59,10 +59,10 @@
                         <{foreach from=$files item=file}>
                             <tr>
                                 <td>
-                                    <a href="main.php?cat_sn=<{$file.cat_sn}>"><{$file.cat_title}></a>
+                                    <a href="main.php?cat_sn=<{$file.cat_sn}>"><{$file.cat_title|escape}></a>
                                 </td>
                                 <td>
-                                    <a href="<{$xoops_url}>/modules/tad_uploader/index.php?of_cat_sn=<{$file.cat_sn}>"><{$file.cf_desc}></a>
+                                    <a href="<{$xoops_url}>/modules/tad_uploader/index.php?of_cat_sn=<{$file.cat_sn}>"><{$file.cf_desc|escape}></a>
                                     <span style="color:gray;font-size: 75%;"> (<{$file.cf_count}>)</span>
                                 </td>
                                 <td><{$file.up_date}></td>

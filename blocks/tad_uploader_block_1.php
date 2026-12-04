@@ -17,14 +17,15 @@ function tad_uploader_b_show_1($options)
     $xoTheme->addStylesheet('modules/tadtools/css/vertical_menu.css');
     $xoTheme->addStylesheet('modules/tadtools/css/iconize.css');
 
-    $and_cat_sn = empty($options[1]) ? '' : "AND b.cat_sn IN ({$options[1]})";
+    $cat_sns    = empty($options[1]) ? [] : array_filter(array_map('intval', explode(',', $options[1])));
+    $and_cat_sn = empty($cat_sns) ? '' : 'AND b.cat_sn IN (' . implode(',', $cat_sns) . ')';
     $sql        = "SELECT a.cfsn, a.cat_sn, a.cf_name, a.cf_desc, a.file_url
     FROM " . $xoopsDB->prefix('tad_uploader_file') . " AS a
     LEFT JOIN " . $xoopsDB->prefix('tad_uploader') . " AS b ON a.cat_sn = b.cat_sn
     WHERE b.cat_share = '1' $and_cat_sn
     ORDER BY a.up_date DESC
     LIMIT 0, ?";
-    $params = [$options[0]];
+    $params = [(int) $options[0]];
 
     $result = Utility::query($sql, 'i', $params) or Utility::web_error($sql, __FILE__, __LINE__);
 

@@ -9,7 +9,8 @@ $of_cat_sn = Request::getInt('of_cat_sn');
 
 switch ($op) {
     case 'list_mode':
-        $_SESSION['list_mode'] = $_GET['list_mode'];
+        $list_mode = Request::getString('list_mode');
+        $_SESSION['list_mode'] = in_array($list_mode, ['more', 'icon'], true) ? $list_mode : 'more';
         header("location: index.php?of_cat_sn={$of_cat_sn}");
         exit;
 }

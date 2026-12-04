@@ -6,6 +6,11 @@ require dirname(dirname(dirname(__DIR__))) . '/include/cp_header.php';
 // 關閉除錯訊息
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
+
+//排序只接受 POST，並驗證 XOOPS token（不清除，可連續排序）
+if ('POST' !== ($_SERVER['REQUEST_METHOD'] ?? '') || !$GLOBALS['xoopsSecurity']->check(false)) {
+    die('Token Validation Error');
+}
 $of_cat_sn = (int) $_POST['of_cat_sn'];
 $cat_sn = (int) $_POST['cat_sn'];
 

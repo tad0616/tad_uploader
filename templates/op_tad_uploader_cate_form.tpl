@@ -1,6 +1,6 @@
-<h3><{if $cat_title|default:false}><{$smarty.const._MD_TADUP_ADD_FORM|sprintf:$cat_title}><{else}><{$smarty.const._MA_TADUP_ADD_FORM}><{/if}></h3>
+<h3><{if $cat_title|default:false}><{$smarty.const._MD_TADUP_ADD_FORM|sprintf:$cat_title|escape}><{else}><{$smarty.const._MA_TADUP_ADD_FORM}><{/if}></h3>
 
-<form action="<{$smarty.server.PHP_SELF}>" method="POST" enctype="multipart/form-data" class="form-horizontal" role="form">
+<form action="<{$smarty.server.PHP_SELF|escape}>" method="POST" enctype="multipart/form-data" class="form-horizontal" role="form">
     <div class="alert alert-info">
         <div class="row">
             <div class="col-sm-6">
@@ -21,7 +21,7 @@
                         <{$smarty.const._MD_TADUP_FOLDER_NAME}>
                     </label>
                     <div class="col-sm-8">
-                        <input type="text" name="cat_title" value="<{$cat_title|default:''}>" class="form-control" placeholder="<{$smarty.const._MD_TADUP_FOLDER_NAME}>">
+                        <input type="text" name="cat_title" value="<{$cat_title|default:''|escape}>" class="form-control" placeholder="<{$smarty.const._MD_TADUP_FOLDER_NAME}>">
                     </div>
                 </div>
 
@@ -30,7 +30,7 @@
                         <{$smarty.const._MD_TADUP_FOLDER_DESC}>
                     </label>
                     <div class="col-sm-8">
-                        <textarea name="cat_desc" class="form-control" style="height: 3rem;"><{$cat_desc|default:''}></textarea>
+                        <textarea name="cat_desc" class="form-control" style="height: 3rem;"><{$cat_desc|default:''|escape}></textarea>
                     </div>
                 </div>
 
@@ -94,6 +94,7 @@
         <input type="hidden" name="cat_sort" value="<{$cat_sort|default:''}>">
         <input type="hidden" name="cat_count" value="<{$cat_count|default:''}>">
         <input type="hidden" name="op" value="add_tad_uploader">
+        <{$token_form|default:''}>
         <button type="submit" class="btn btn-primary"><{$smarty.const._MD_TADUP_SAVE}></button>
     </div>
 </form>

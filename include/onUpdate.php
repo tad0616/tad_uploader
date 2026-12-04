@@ -48,5 +48,10 @@ function xoops_module_update_tad_uploader()
         Update::go_fc_tag();
     }
 
+    //修正舊版批次匯入存成伺服器路徑的 original_filename
+    if (Update::chk_original_filename()) {
+        Update::go_original_filename();
+    }
+
     return true;
 }

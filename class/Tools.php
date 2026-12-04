@@ -21,7 +21,11 @@ class Tools
         // die("{$kind}-{$cat_sn}");
         //若沒分享，則看看是否是自己的資料夾即可。
         $tad_uploader = self::get_tad_uploader($cat_sn);
-        if (($tad_uploader['cat_share'] == '0' and $tad_uploader['uid'] != $uid) and !$_SESSION['tad_upload_adm']) {
+        if (!empty($cat_sn) && empty($tad_uploader)) {
+            return false;
+        }
+        $is_adm = !empty($_SESSION['tad_upload_adm']);
+        if (!empty($tad_uploader) && $tad_uploader['cat_share'] == '0' && $tad_uploader['uid'] != $uid && !$is_adm) {
             return false;
         }
 
@@ -39,11 +43,11 @@ class Tools
             if ($kind === 'catalog') {
                 return true;
             }
-            if ($_SESSION['tad_upload_adm']) {
+            if ($is_adm) {
                 return true;
             }
         } else {
-            if ($gpermHandler->checkRight($kind, $cat_sn, $groups, $module_id) or $_SESSION['tad_upload_adm']) {
+            if ($is_adm || $gpermHandler->checkRight($kind, $cat_sn, $groups, $module_id)) {
                 return true;
             }
         }

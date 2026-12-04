@@ -22,17 +22,31 @@ define('_TAD_UPLOADER_BATCH_DIR', XOOPS_ROOT_PATH . "/uploads/tad_uploader_batch
 define('_TAD_UPLOADER_URL', XOOPS_URL . '/uploads/tad_uploader');
 Utility::mk_dir(_TAD_UPLOADER_BATCH_DIR);
 
+//寫入動作只接受 POST，並驗證 XOOPS token
+function chk_post_token()
+{
+    if ('POST' !== ($_SERVER['REQUEST_METHOD'] ?? '')) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
+    }
+    // ponytail: 不用 Utility::xoops_security_check()，其錯誤訊息含實體路徑（MC-013）
+    if (!$GLOBALS['xoopsSecurity']->check()) {
+        redirect_header($_SERVER['PHP_SELF'], 3, 'Token Validation Error');
+    }
+}
+
 //新增資料到tad_uploader中
 function add_tad_uploader_file()
 {
     global $xoopsDB, $xoopsUser, $TadUpFiles;
 
-    $file_url = isset($_POST['file_url']) ? $_POST['file_url'] : '';
+    $file_url = isset($_POST['file_url']) ? chk_file_url($_POST['file_url']) : '';
 
     if (!empty($_POST['creat_new_cat'])) {
-        $cat_sn = add_tad_uploader('', $_POST['creat_new_cat'], '', '1', $_POST['cat_sn'], $_POST['add_to_cat']);
+        //表單沒有 cat_sn 欄位，新資料夾的上層即 add_to_cat
+        $cat_sn = add_tad_uploader('', (string) $_POST['creat_new_cat'], '', '1', 0, (int) ($_POST['add_to_cat'] ?? 0));
     } else {
         $cat_sn = (int) $_POST['add_to_cat'];
+        chk_cat_up_power($cat_sn);
     }
 
     if (empty($_FILES['upfile']['name'][0]) and empty($file_url)) {
@@ -69,14 +83,44 @@ function add_tad_uploader_file()
             //取得最後新增資料的流水編號
             $cfsn = $xoopsDB->getInsertId();
 
+            cleanup_if_no_file($cfsn);
             $TadUpFiles->set_dir('subdir', "/user_{$uid}");
             $TadUpFiles->set_col('cfsn', $cfsn);
-            $TadUpFiles->upload_one_file($name, $_FILES['upfile']['tmp_name'][$i], $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], null, null, '', $_cf_desc, true, true);
-            $sort++;
+            $TadUpFiles->upload_one_file($name, $_FILES['upfile']['tmp_name'][$i], $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], null, null, '', $cf_desc, true, true);
         }
     }
 
     return $cat_sn;
+}
+
+//上傳被 TadUpFiles 拒絕時會 redirect_header() 直接結束，無法事後處理；
+//故先登記收尾：請求結束時該筆若沒有實體檔紀錄，就刪除，避免留下孤兒資料
+function cleanup_if_no_file($cfsn)
+{
+    register_shutdown_function(static function () use ($cfsn) {
+        global $xoopsDB;
+        $sql    = 'SELECT COUNT(*) FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . "` WHERE `col_name`='cfsn' AND `col_sn`=?";
+        $result = Utility::query($sql, 'i', [$cfsn]);
+        if ($result && 0 === (int) $xoopsDB->fetchRow($result)[0]) {
+            Utility::query('DELETE FROM `' . $xoopsDB->prefix('tad_uploader_file') . '` WHERE `cfsn`=?', 'i', [$cfsn]);
+        }
+    });
+}
+
+//外部連結只接受 http／https，避免 javascript:、file:// 等協定
+function chk_file_url($url = '')
+{
+    $url = trim((string) $url);
+    if ('' === $url) {
+        return '';
+    }
+    //不用 FILTER_VALIDATE_URL：它拒絕未編碼的中文網址
+    $parts = parse_url($url);
+    if (!is_array($parts) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || empty($parts['host']) || preg_match('/[\s\x00-\x1f\x7f]/', $url)) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_INPUT_LINK);
+    }
+
+    return $url;
 }
 
 //取得遠端檔案的大小
@@ -188,7 +232,9 @@ function get_cata_select($disable_cat_sn = [], $dbv = 0, $of_cat_sn = 0, $tab = 
     $categoryHelper = new CategoryHelper('tad_uploader', 'cat_sn', 'of_cat_sn', 'cat_title');
 
     while (list($cat_sn, $cat_title) = $xoopsDB->fetchRow($result)) {
-        if ((is_array($disable_cat_sn) && in_array($cat_sn, $disable_cat_sn)) || $dbv == $cat_sn) {
+        $cat_title = htmlspecialchars((string) $cat_title, ENT_QUOTES, 'UTF-8');
+        //目前所屬的上層（$dbv）不可 disabled，否則表單送不出 of_cat_sn，資料夾會被移到根目錄
+        if (is_array($disable_cat_sn) && in_array($cat_sn, $disable_cat_sn)) {
             $disabled           = 'disabled';
             $sub_disable_cat_sn = array_keys($categoryHelper->getSubCategories($cat_sn));
             $new_disable_cat_sn = array_merge($disable_cat_sn, $sub_disable_cat_sn);
@@ -230,7 +276,8 @@ function get_tad_uploader_cate_option($of_cat_sn = 0, $level = 0, $v = '', $show
     $ok_cat = ($chk_view) ? Utility::get_gperm_cate_arr('catalog_up', 'tad_uploader') : [];
 
     while (list($cat_sn, $cat_title) = $xoopsDB->fetchRow($result)) {
-        $selected = ($v == $cat_sn) ? 'selected' : '';
+        $cat_title = htmlspecialchars((string) $cat_title, ENT_QUOTES, 'UTF-8');
+        $selected  = ($v == $cat_sn) ? 'selected' : '';
         if (empty($cate_count[$cat_sn]) and $optgroup) {
             $option .= ($chk_view and !in_array($cat_sn, $ok_cat)) ? '' : "<optgroup label='{$cat_title}' style='font-style: normal;color:black;'>" . get_tad_uploader_cate_option($cat_sn, $level, $v, '0') . '</optgroup>';
         } else {
@@ -257,6 +304,24 @@ function add_tad_uploader($the_cat_sn = 0, $cat_title = '', $cat_desc = '', $cat
     //$of_cat_sn=0;
     if (!empty($cat_add_form)) {
         $of_cat_sn = $cat_add_form;
+    }
+
+    //新增目錄或變更上層目錄時，須有目標上層目錄的上傳權限（根目錄僅模組管理員）
+    if (empty($the_cat_sn)) {
+        chk_cat_up_power($of_cat_sn);
+    } else {
+        $old_cat = Tools::get_tad_uploader($the_cat_sn);
+        //編輯時保留原擁有者（私人資料夾依 uid 判斷存取）
+        $uid = (int) $old_cat['uid'];
+        if ((int) $old_cat['of_cat_sn'] !== (int) $of_cat_sn) {
+            chk_cat_up_power($of_cat_sn);
+            //不可移到自己或子孫目錄下，否則形成循環，CategoryHelper 取路徑會無限迴圈
+            $categoryHelper = new CategoryHelper('tad_uploader', 'cat_sn', 'of_cat_sn', 'cat_title');
+            $sub_cat_sns    = array_map('intval', array_keys($categoryHelper->getSubCategories($the_cat_sn)));
+            if ((int) $of_cat_sn === (int) $the_cat_sn || in_array((int) $of_cat_sn, $sub_cat_sns, true)) {
+                redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
+            }
+        }
     }
     //有上層目錄，新增目錄時，而且在前台時($is_back=0) , 依上層權限
     if ($of_cat_sn and $the_cat_sn == 0 and $is_back == 0) {
@@ -307,9 +372,9 @@ function get_path_belong($cat_sn, $tad_uploader, $tad_uploader_up, $cat_enable, 
         $sql2 = 'UPDATE `' . $xoopsDB->prefix('tad_uploader') . '` SET `cat_enable`=?, `cat_share`=? WHERE `cat_sn`=?';
         Utility::query($sql2, 'ssi', [$cat_enable, $cat_share, $sn]) or Utility::web_error($sql2);
 
-        //寫入權限
-        Utility::save_perm($tad_uploader, $sn, 'tad_uploader');
-        Utility::save_perm($tad_uploader_up, $sn, 'tad_uploader_up');
+        //寫入權限（權限名稱須與 add_tad_uploader()、check_up_power() 一致）
+        Utility::save_perm($tad_uploader, $sn, 'catalog');
+        Utility::save_perm($tad_uploader_up, $sn, 'catalog_up');
         get_path_belong($sn, $tad_uploader, $tad_uploader_up, $cat_enable, $cat_share);
     }
 }
@@ -377,6 +442,30 @@ function delfile($select_files, $of_cat_sn = '')
     }
 }
 
+//檢查能否修改／刪除某檔案：需有檔案實際所屬目錄的上傳權限，且為上傳者本人或模組管理員；不符即導回
+function chk_file_power($file)
+{
+    global $xoopsUser;
+    $uid = $xoopsUser ? (int) $xoopsUser->uid() : 0;
+    if (empty($uid)) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_LOGIN);
+    }
+    if (!Tools::check_up_power('catalog_up', $file['cat_sn'])) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
+    }
+    if (empty($_SESSION['tad_upload_adm']) && (int) $file['uid'] !== $uid) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
+    }
+}
+
+//檢查目標目錄的上傳權限（根目錄僅模組管理員）
+function chk_cat_up_power($cat_sn)
+{
+    if (!Tools::check_up_power('catalog_up', (int) $cat_sn)) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
+    }
+}
+
 //刪除一個檔案
 function del_file($cfsn = '', $del_sql = true, $of_cat_sn = '')
 {
@@ -396,24 +485,44 @@ function del_file($cfsn = '', $del_sql = true, $of_cat_sn = '')
         return;
     }
 
-    //以檔案實際所屬目錄檢查上傳權限，避免透過偽造目錄編號繞過限制。
-    if (!Tools::check_up_power('catalog_up', $file['cat_sn'])) {
-        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
-    }
-
-    //一般使用者只能刪除自己上傳的檔案。
-    $is_upload_admin = !empty($_SESSION['tad_upload_adm']);
-    if (!$is_upload_admin && (int) $file['uid'] !== (int) $uid) {
-        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_POWER);
-    }
+    chk_file_power($file);
 
     if ($del_sql) {
         $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_uploader_file') . '` WHERE `cfsn`=?';
         Utility::query($sql, 'i', [$cfsn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR7);
     }
+    del_tad_uploader_physical($cfsn);
     $TadUpFiles->set_dir('subdir', "/user_{$file['uid']}");
     $TadUpFiles->set_col('cfsn', $cfsn); //若要整個刪除
-    $TadUpFiles->del_files();
+    //權限已由 chk_file_power() 把關；del_files() 自己比對 files_center.uid／isAdmin，不一致時會留下孤兒紀錄
+    $TadUpFiles->del_files('', '', true);
+}
+
+//刪除某 cfsn 的實體檔（含縮圖、_info.txt）；須在 del_files() 刪除 files_center 紀錄之前呼叫
+//TadUpFiles::del_files() 以 sub_dir 取代 /image、/file 組路徑，且 hash 圖檔只刪縮圖，實體檔會殘留
+function del_tad_uploader_physical($cfsn)
+{
+    global $xoopsDB;
+    $sql    = 'SELECT `kind`, `file_name`, `hash_filename`, `sub_dir` FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . "` WHERE `col_name`='cfsn' AND `col_sn`=?";
+    $result = Utility::query($sql, 'i', [(int) $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    while (list($kind, $file_name, $hash_filename, $sub_dir) = $xoopsDB->fetchRow($result)) {
+        $name = '' !== (string) $hash_filename ? (string) $hash_filename : (string) $file_name;
+        //路徑來自資料庫，仍防範 ../ 等跳出上傳目錄
+        if ('' === $name || strpbrk($name . $sub_dir, "\\\0") !== false || false !== strpos($name, '/') || false !== strpos($sub_dir, '..')) {
+            continue;
+        }
+        $base  = XOOPS_ROOT_PATH . "/uploads/tad_uploader{$sub_dir}";
+        $dir   = 'img' === $kind ? "{$base}/image" : "{$base}/file";
+        $paths = ["{$dir}/{$name}", $dir . '/' . pathinfo($name, PATHINFO_FILENAME) . '_info.txt'];
+        if ('img' === $kind) {
+            $paths[] = "{$base}/image/.thumbs/{$name}";
+        }
+        foreach ($paths as $path) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
 }
 
 //下載檔案
@@ -425,7 +534,7 @@ function dlfile($cfsn = '', $name = '')
     }
 
     $cf = get_tad_uploader_file($cfsn);
-    if (!Tools::check_up_power('catalog', $cf['cat_sn'])) {
+    if (empty($cf) || !Tools::check_up_power('catalog', $cf['cat_sn'])) {
         redirect_header('index.php', 3, _MD_TADUP_NO_ACCESS_POWER);
     }
     if ($xoopsUser) {
@@ -541,7 +650,7 @@ function delete_tad_uploader($cat_sn = '')
     $where = '';
     if ($xoopsUser) {
         $uid   = $xoopsUser->uid();
-        $where = ($_SESSION['tad_upload_adm']) ? '' : " and uid='{$uid}'";
+        $where = !empty($_SESSION['tad_upload_adm']) ? '' : ' and uid=' . (int) $uid;
     } else {
         redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_LOGIN);
     }
@@ -580,6 +689,11 @@ function delete_tad_uploader($cat_sn = '')
         //刪掉指定資料夾
         $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_uploader') . '` WHERE `cat_sn`=? ' . $where;
         Utility::query($sql, 'i', [$cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR8);
+        //資料夾確實刪除才一併移除其群組權限
+        if (empty(Tools::get_tad_uploader($cat_sn))) {
+            xoops_groupperm_deletebymoditem($xoopsModule->getVar('mid'), 'catalog', $cat_sn);
+            xoops_groupperm_deletebymoditem($xoopsModule->getVar('mid'), 'catalog_up', $cat_sn);
+        }
     }
 }
 

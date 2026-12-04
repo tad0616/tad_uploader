@@ -46,7 +46,7 @@
                             <{else}>
                                 <img src="images/folder_empty.png" alt="folder" style="width: 24px;">
                             <{/if}>
-                            <a href="index.php?of_cat_sn=<{$folder.cat_sn}>"><{$folder.cat_title}></a>
+                            <a href="index.php?of_cat_sn=<{$folder.cat_sn}>"><{$folder.cat_title|escape}></a>
                             <{if $up_power and $xoops_isuser|default:false}>
                                 </label>
                             <{/if}>
@@ -74,16 +74,16 @@
                     <tr id="tr_<{$file.cfsn}>">
                         <td headers="h1" colspan=2>
                             <{if $smarty.session.tad_upload_adm || $file.uid == $xoops_userid}>
-                            <input type="checkbox" name="select_files[<{$file.cfsn}>]" value="<{$file.cf_name}>" class="u<{$file.cat_sn}> selected_file" onChange="chk_selected_files();">
+                            <input type="checkbox" name="select_files[<{$file.cfsn}>]" value="<{$file.cf_name|escape}>" class="u<{$file.cat_sn}> selected_file" onChange="chk_selected_files();">
                             <{/if}>
                             <{if $file.pic|default:false}>
                                 <div style="width:24px;height:24px;background-image: url(<{$file.pic}>);float:left;background-size:cover;-webkit-border-radius: 3px;-moz-border-radius: 3px;border-radius: 3px;margin-right:2px;"></div>
                             <{/if}>
-                            <a href="index.php?op=dlfile&cfsn=<{$file.cfsn}>&cat_sn=<{$file.cat_sn}>&fn=<{$file.cf_name}>">
+                            <a href="index.php?op=dlfile&cfsn=<{$file.cfsn}>&cat_sn=<{$file.cat_sn}>&fn=<{$file.cf_name|escape}>">
                             <{if $only_show_desc=="1"}>
                                 <{$file.cf_desc}>
                             <{else}>
-                                <{$file.cf_name}>
+                                <{$file.cf_name|escape}>
                             <{/if}>
                             </a>
                         </td>
@@ -93,7 +93,7 @@
 
                         <{if $only_show_desc!="1"}>
                             <td headers="h5" style="font-size: 75%;">
-                            <{if $file.cf_desc!=$file.cf_name}>
+                            <{if $file.cf_desc!=($file.cf_name|escape)}>
                                 <{$file.cf_desc}>
                             <{/if}></td>
                         <{/if}>

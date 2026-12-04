@@ -35,13 +35,13 @@
             </div>
         </div>
     <{elseif $add_to_cat|default:false}>
-        <input type="hidden" name="add_to_cat" value="<{$add_to_cat|intval}>">
+        <input type="hidden" name="add_to_cat" value="<{$add_to_cat|default:0}>">
     <{/if}>
 
     <div class="form-group row mb-3">
         <div class="col-sm-2">
             <select id="file_where" class="form-control form-select">
-                <option value="up" <{if !$file_url}>selected<{/if}>><{$smarty.const._MD_TADUP_UPLOAD}></option>
+                <option value="up" <{if !($file_url|default:false)}>selected<{/if}>><{$smarty.const._MD_TADUP_UPLOAD}></option>
                 <option value="link" <{if $file_url|default:false}>selected<{/if}>><{$smarty.const._MD_TADUP_LINK}></option>
             </select>
         </div>
@@ -49,7 +49,7 @@
             <{$upform|default:''}>
         </div>
         <div id="file_link" class="col-sm-10">
-            <input type="text" name="file_url" class="form-control" value="<{$file_url|default:''}>" placeholder="<{$smarty.const._MD_TADUP_INPUT_LINK}>">
+            <input type="text" name="file_url" class="form-control" value="<{$file_url|default:''|escape}>" placeholder="<{$smarty.const._MD_TADUP_INPUT_LINK}>">
         </div>
     </div>
 
@@ -58,7 +58,7 @@
             <{$smarty.const._MD_TADUP_FILE_DESC}>
         </label>
         <div class="col-sm-10">
-            <input type="text" name="cf_desc" class="form-control"  value="<{$cf_desc|default:''}>">
+            <input type="text" name="cf_desc" class="form-control"  value="<{$cf_desc|default:''|escape}>">
         </div>
     </div>
 
@@ -70,6 +70,7 @@
         <{/if}>
         <input type="hidden" name="op" value="<{$op|default:''}>">
         <input type="hidden" name="cfsn" value="<{$cfsn|default:''}>">
+        <{$token_form|default:''}>
         <button type="submit" class="btn btn-primary"><{$smarty.const._MD_TADUP_SAVE}></button>
     </div>
 </form>

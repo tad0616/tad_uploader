@@ -54,7 +54,7 @@
         //***目錄排序****
         $("#dir_sort").sortable({opacity: 0.6, cursor: "move", update: function() {
             var order = $(this).sortable('serialize');
-            $.post('save_dir_sort.php', order, function(theResponse){
+            $.post('save_dir_sort.php', order + '&XOOPS_TOKEN_REQUEST=<{$xoops_token|default:''}>', function(theResponse){
                 $('#save_msg').html(theResponse);
             });
         }
@@ -63,7 +63,7 @@
         //***檔案排序****
         $("#sort").sortable({opacity: 0.6, cursor: "move", update: function() {
             var order = $(this).sortable('serialize');
-            $.post('save_file_sort.php', order, function(theResponse){
+            $.post('save_file_sort.php', order + '&XOOPS_TOKEN_REQUEST=<{$xoops_token|default:''}>', function(theResponse){
                 $('#save_msg').html(theResponse);
             });
         }

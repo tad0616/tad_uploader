@@ -1,4 +1,5 @@
 <form action="index.php" method="POST" class="form-horizontal">
+    <{$token_form|default:''}>
     <div class="alert alert-warning" style="margin: 10px auto;">
         <div class="form-group row mb-3">
             <label class="col-sm-2 col-form-label text-sm-right text-sm-end control-label">
@@ -17,10 +18,10 @@
                 </select>
             </div>
             <div class="col-sm-4" id="new_cat_title_input" style="display: none;">
-                <input type="text" name="new_cat_title" class="form-control" value="<{$cat_title|default:''}>">
+                <input type="text" name="new_cat_title" class="form-control" value="<{$cat_title|default:''|escape}>">
             </div>
             <div class="col-sm-4" id="add_cat_title_input" style="display: none;">
-                <input type="hidden" name="add_to_cat" value="<{$smarty.get.of_cat_sn|intval}>">
+                <input type="hidden" name="add_to_cat" value="<{$cat_sn|default:0}>">
                 <input type="text" name="add_cat_title" class="form-control" placeholder="<{$smarty.const._MD_TADUP_NEW_FOLDER}>">
             </div>
             <{if $move_option|default:false}>
@@ -39,9 +40,9 @@
     </div>
 </form>
 
-<{if $smarty.get.of_cat_sn > 0}>
+<{if $cat_sn|default:0 > 0}>
 <div class="alert alert-success" style="margin: 10px auto;">
-    <{include file="$xoops_rootpath/modules/tad_uploader/templates/sub_upload_form.tpl" add_to_cat=$smarty.get.of_cat_sn op="insert_tad_uploader"}>
+    <{include file="$xoops_rootpath/modules/tad_uploader/templates/sub_upload_form.tpl" add_to_cat=$cat_sn op="insert_tad_uploader"}>
 </div>
 <{/if}>
 
