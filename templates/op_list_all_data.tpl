@@ -8,10 +8,10 @@
         <{/if}>
     </h3>
 <{else}>
-    <h2 class="sr-only visually-hidden">Files List</h2>
+    <h3 class="sr-only visually-hidden"><{$smarty.const._MD_TADUP_FILE_LIST}></h3>
 <{/if}>
 
-<div id="save_msg"></div>
+<div id="save_msg" role="status" aria-live="polite"></div>
 
 <div style="clear:both;"></div>
 

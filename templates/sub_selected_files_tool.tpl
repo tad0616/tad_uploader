@@ -1,7 +1,7 @@
 <{if $files_list|default:false}>
     <div class="alert alert-info" id="files_tool" style="margin:10px auto;display: none;">
         <div class="form-group row mb-3">
-            <label class="col-sm-2 control-label col-form-label text-sm-right text-sm-end">
+            <label for="all_selected" class="col-sm-2 control-label col-form-label text-sm-right text-sm-end">
                 <{$smarty.const._MD_TADUP_SELECTED_FILES}>
             </label>
             <div class="col-sm-4">
@@ -16,7 +16,7 @@
 
             <{if $move_option|default:false}>
                 <div class="col-sm-5" id="all_move_select" style="display: none;">
-                    <select name="new_cat_sn" class="form-control form-select">
+                    <select name="new_cat_sn" class="form-control form-select" aria-label="<{$smarty.const._MD_TADUP_SELECTED_MOVETO}>">
                         <option value=0><{$smarty.const._MD_TADUP_ROOT}></option>
                         <{$move_option|default:''}>
                     </select>

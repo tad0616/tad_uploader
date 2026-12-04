@@ -5,7 +5,7 @@
         <div class="row">
             <div class="col-sm-6">
                 <div class="form-group row mb-3">
-                    <label class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                    <label for="of_cat_sn" class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
                         <{$smarty.const._MD_TADUP_FATHER_FOLDER}>
                     </label>
                     <div class="col-sm-8">
@@ -17,28 +17,28 @@
                 </div>
 
                 <div class="form-group row mb-3">
-                    <label class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                    <label for="cat_title" class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
                         <{$smarty.const._MD_TADUP_FOLDER_NAME}>
                     </label>
                     <div class="col-sm-8">
-                        <input type="text" name="cat_title" value="<{$cat_title|default:''|escape}>" class="form-control" placeholder="<{$smarty.const._MD_TADUP_FOLDER_NAME}>">
+                        <input type="text" name="cat_title" id="cat_title" value="<{$cat_title|default:''|escape}>" class="form-control" placeholder="<{$smarty.const._MD_TADUP_FOLDER_NAME}>">
                     </div>
                 </div>
 
                 <div class="form-group row mb-3">
-                    <label class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                    <label for="cat_desc" class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
                         <{$smarty.const._MD_TADUP_FOLDER_DESC}>
                     </label>
                     <div class="col-sm-8">
-                        <textarea name="cat_desc" class="form-control" style="height: 3rem;"><{$cat_desc|default:''|escape}></textarea>
+                        <textarea name="cat_desc" id="cat_desc" class="form-control" style="height: 3rem;"><{$cat_desc|default:''|escape}></textarea>
                     </div>
                 </div>
 
 
-                <div class="form-group row mb-3">
-                    <label class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                <fieldset class="form-group row mb-3">
+                    <legend class="col-sm-4 control-label col-form-label text-sm-right text-sm-end fs-6">
                         <{$smarty.const._MD_TADUP_ENABLE}>
-                    </label>
+                    </legend>
                     <div class="col-sm-8">
                         <div class="form-check-inline radio-inline">
                             <label class="form-check-label">
@@ -53,13 +53,13 @@
                             </label>
                         </div>
                     </div>
-                </div>
+                </fieldset>
 
 
-                <div class="form-group row mb-3">
-                    <label class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                <fieldset class="form-group row mb-3">
+                    <legend class="col-sm-4 control-label col-form-label text-sm-right text-sm-end fs-6">
                         <{$smarty.const._MD_TADUP_SHARE}>
-                    </label>
+                    </legend>
                     <div class="col-sm-8">
                         <div class="form-check-inline radio-inline">
                             <label class="form-check-label">
@@ -74,7 +74,7 @@
                             </label>
                         </div>
                     </div>
-                </div>
+                </fieldset>
             </div>
 
             <div class="col-sm-3">
