@@ -264,9 +264,7 @@ class Update
         $sql = 'select * from ' . $xoopsDB->prefix('tad_uploader_file') . " where `cf_name`!=''";
         $result = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
         while ($all = $xoopsDB->fetchArray($result)) {
-            foreach ($all as $k => $v) {
-                $$k = $v;
-            }
+            ['cfsn' => $cfsn, 'uid' => $uid, 'cf_name' => $cf_name, 'cf_desc' => $cf_desc, 'cf_type' => $cf_type, 'cf_size' => $cf_size, 'cf_count' => $cf_count] = $all;
             if (empty($cf_name)) {
                 continue;
             }

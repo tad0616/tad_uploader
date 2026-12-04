@@ -131,7 +131,7 @@ function update_tad_uploader($cfsn = '')
     $file_url = empty($_POST['file_url']) ? '' : chk_file_url($_POST['file_url']);
     $cf_desc = empty($_POST['cf_desc']) ? '' : $_POST['cf_desc'];
 
-    if ('1' == $_POST['new_date']) {
+    if ('1' == ($_POST['new_date'] ?? '')) {
         $now = date('Y-m-d H:i:s');
         $uptime = ", `up_date`='{$now}'";
     } else {
@@ -146,8 +146,6 @@ function update_tad_uploader($cfsn = '')
         $TadUpFiles->del_files('', '', true); //權限已由 chk_file_power() 把關
 
         foreach ($_FILES['upfile']['name'] as $i => $name) {
-            $name = $_FILES['upfile']['name'][0];
-
             $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_name`=?, `cf_desc`=?, `cf_type`=?, `cf_size`=? ' . $uptime . ' WHERE `cfsn`=?';
             Utility::query($sql, 'isssii', [$cat_sn, $name, $cf_desc, $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
@@ -156,7 +154,7 @@ function update_tad_uploader($cfsn = '')
     } elseif (!empty($file_url)) {
         $size = remote_file_size($file_url);
         $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_name`=?, `cf_desc`=?, `cf_size`=? ' . $uptime . ', `file_url`=? WHERE `cfsn`=?';
-        Utility::query($sql, 'issisi', [$cat_sn, $cf_desc, $cf_desc, $size, $file_url, $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+        Utility::query($sql, 'issisi', [$cat_sn, Utility::get_basename($file_url), $cf_desc, $size, $file_url, $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
     } else {
         $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_desc`=? ' . $uptime . ' WHERE `cfsn`=?';
         Utility::query($sql, 'isi', [$cat_sn, $cf_desc, $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -205,13 +203,14 @@ function tad_uploader_batch_import()
             continue;
         }
 
+        $cf_desc = is_string($_POST['cf_desc'][$filename] ?? null) ? $_POST['cf_desc'][$filename] : '';
         $type = mime_content_type($file_src);
         $cf_sort = get_file_max_sort($cat_sn);
         $size = filesize($file_src);
 
         $now = date('Y-m-d H:i:s');
         $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_uploader_file') . '` (`cat_sn`,`uid`,`cf_name`,`cf_desc`,`cf_type`,`cf_size`,`up_date`,`cf_sort`) VALUES (?,?,?,?,?,?,?,?)';
-        Utility::query($sql, 'iisssisi', [$cat_sn, $uid, $file_path, $_POST['cf_desc'][$filename], $type, $size, $now, $cf_sort]) or Utility::web_error($sql, __FILE__, __LINE__);
+        Utility::query($sql, 'iisssisi', [$cat_sn, $uid, $file_path, $cf_desc, $type, $size, $now, $cf_sort]) or Utility::web_error($sql, __FILE__, __LINE__);
         //取得最後新增資料的流水編號
         $cfsn = $xoopsDB->getInsertId();
 
@@ -221,7 +220,7 @@ function tad_uploader_batch_import()
         cleanup_if_no_file($cfsn);
         $TadUpFiles->set_dir('subdir', "/user_{$uid}");
         $TadUpFiles->set_col('cfsn', $cfsn);
-        $TadUpFiles->import_one_file($file_src, $file_path, null, null, null, $_POST['cf_desc'][$filename], true, true);
+        $TadUpFiles->import_one_file($file_src, $file_path, null, null, null, $cf_desc, true, true);
 
         unlink($file_src);
     }

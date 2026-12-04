@@ -160,7 +160,7 @@ function list_all_data($the_cat_sn = 0)
     //若有權限則可排序
     Utility::get_jquery(true);
 
-    $upform = $move_option = '';
+    $upform = $move_option = $menu_option = '';
     if ($check_up_power) {
         //搬移的選單
         $disbale[]   = $the_cat_sn;
@@ -257,7 +257,8 @@ function get_files_list($the_cat_sn = '', $check_up_power = '')
         //外部連結沒有 files_center 紀錄
         $ff = get_file_by_cfsn($cfsn) ?: ['kind' => '', 'hash_filename' => ''];
         if ('img' === $ff['kind']) {
-            list($width, $height, $type, $attr) = getimagesize(XOOPS_ROOT_PATH . "/uploads/tad_uploader/user_{$uid}/image/.thumbs/{$ff['hash_filename']}");
+            $thumb_path      = XOOPS_ROOT_PATH . "/uploads/tad_uploader/user_{$uid}/image/.thumbs/{$ff['hash_filename']}";
+            list($width, $height) = (is_file($thumb_path) ? getimagesize($thumb_path) : false) ?: [0, 0];
             $pic                                = XOOPS_URL . "/uploads/tad_uploader/user_{$uid}/image/.thumbs/{$ff['hash_filename']}";
         } else {
             $pic = XOOPS_URL . '/modules/tadtools/images/mimetype/' . file_pic($cf_name);

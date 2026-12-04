@@ -155,7 +155,10 @@ function remote_file_size($url)
 
             $data = curl_exec($ch);
             $size = curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
-            curl_close($ch);
+            //PHP 8.0 起 curl_close() 無作用，8.5 起棄用
+            if (PHP_VERSION_ID < 80000) {
+                curl_close($ch);
+            }
 
             if ($size != -1) {
                 return (int) $size;
@@ -585,12 +588,15 @@ function add_dl_log($cfsn = '', $uid = '')
         return;
     }
 
-    if (empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $myip = $_SERVER['REMOTE_ADDR'];
-    } else {
-        $myip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
-        $myip = $myip[0];
+    $myip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $xff = trim(explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+        if (false !== filter_var($xff, FILTER_VALIDATE_IP)) {
+            $myip = $xff;
+        }
     }
+    // ponytail: from_ip 為 varchar(15)，IPv6 會被截斷；要完整記錄需改欄位為 varchar(45)（含升級腳本）
+    $myip = substr($myip, 0, 15);
 
     $now = date('Y-m-d H:i:s');
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_uploader_dl_log') . '` (`uid`, `dl_time`, `from_ip`, `cfsn`) VALUES (?, ?, ?, ?)';

@@ -4,7 +4,7 @@
             var path = $(this).find("select[name='add_to_cat']").val();
             var new_cate = $(this).find("input[name='creat_new_cat']").val();
             if(path == 0 && new_cate.length == 0) {
-                swal("根目錄不能上傳喔，請重新選擇目錄或新增目錄")
+                swal("<{$smarty.const._MD_TADUP_CANT_UP2ROOT|escape:'javascript'}>");
                 return false;
             }
             return true;

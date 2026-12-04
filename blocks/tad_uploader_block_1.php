@@ -63,14 +63,14 @@ function tad_uploader_b_edit_1($options)
         <li class='my-row'>
             <lable class='my-label'>" . _MB_TADUP_SHOW_NUM . "</lable>
             <div class='my-content'>
-                <input type='text' class='my-input' name='options[0]' value='{$options[0]}' size=6>
+                <input type='text' class='my-input' name='options[0]' value='" . htmlspecialchars((string) $options[0], ENT_QUOTES, 'UTF-8') . "' size=6>
             </div>
         </li>
         <li class='my-row'>
             <lable class='my-label'>" . _MB_TADUP_SHOW_CATE . "</lable>
             <div class='my-content'>
                 {$option['form']}
-                <input type='hidden' name='options[1]' id='bb' value='{$options[1]}'>
+                <input type='hidden' name='options[1]' id='bb' value='" . htmlspecialchars((string) $options[1], ENT_QUOTES, 'UTF-8') . "'>
             </div>
         </li>
     </ol>";
@@ -102,7 +102,7 @@ if (!function_exists('block_uploader_cate')) {
                i++;
               }";
             $ckecked = (in_array($cat_sn, $sc)) ? 'checked' : '';
-            $option .= "<span style='white-space:nowrap;'><input type='checkbox' id='c{$cat_sn}' value='{$cat_sn}' class='bbv' onChange=bbv() $ckecked><label for='c{$cat_sn}'>$cat_title</label></span> ";
+            $option .= "<span style='white-space:nowrap;'><input type='checkbox' id='c{$cat_sn}' value='{$cat_sn}' class='bbv' onChange=bbv() $ckecked><label for='c{$cat_sn}'>" . htmlspecialchars((string) $cat_title, ENT_QUOTES, 'UTF-8') . "</label></span> ";
         }
 
         $js .= "document.getElementById('bb').value=arr.join(',');

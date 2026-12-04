@@ -38,6 +38,6 @@
 - **CSRF**：寫入 op 一律先呼叫 `chk_post_token()`（`function.php`，POST＋`$xoopsSecurity->check()`；勿改回 TadTools `xoops_security_check()`，其訊息含實體路徑）；表單用 `<{$token_form}>`，刪除用 `SweetAlert2` POST 模式；排序 AJAX 用 `check(false)` 不清 token。
 - **分類權限繼承**：`add_tad_uploader()` 在有上層分類時沿用上層 `catalog`／`catalog_up`，並呼叫 `get_path_belong()` 同步子孫分類。
 - **刪除檔案**：`del_file` 需同時刪 `tad_uploader_file` 紀錄與 `TadUpFiles->del_files()`（`subdir=/user_{uid}`、`col=cfsn`）；`del_files()` 組錯路徑刪不到實體檔，須先呼叫 `del_tad_uploader_physical($cfsn)`（替換檔案時亦同）。
-- **後台 ztree 排序**：`admin/main.php` 覆寫 TadTools Ztree 的 `onDrop`，每次拖曳只送 `save_drag.php` 與 `save_sort.php`（`cat_sn[]` 整批順序）；勿改回逐節點 POST（會觸發 Protector `dos_f5count`）。
+- **後台 ztree 排序**：`admin/main.php` 覆寫 TadTools Ztree 的 `onDrop`，每次拖曳只送 `admin/save_drag.php` 與 `admin/save_sort.php`（`cat_sn[]` 整批順序）；勿改回逐節點 POST（會觸發 Protector `dos_f5count`）。
 - **批次匯入**：`import_one_file()` 第二參數是新檔名（存 `original_filename`），不可傳路徑；副檔名須過白名單。
 - **刪除資料夾**：`delete_tad_uploader()` 確認刪除後以 `xoops_groupperm_deletebymoditem()` 移除 `catalog`／`catalog_up`。
