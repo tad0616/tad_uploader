@@ -36,7 +36,7 @@
 
 
                 <fieldset class="form-group row mb-3">
-                    <legend class="col-sm-4 control-label col-form-label text-sm-right text-sm-end fs-6">
+                    <legend class="col-sm-4 control-label col-form-label pt-0 text-sm-right text-sm-end fs-6">
                         <{$smarty.const._MD_TADUP_ENABLE}>
                     </legend>
                     <div class="col-sm-8">
@@ -57,7 +57,7 @@
 
 
                 <fieldset class="form-group row mb-3">
-                    <legend class="col-sm-4 control-label col-form-label text-sm-right text-sm-end fs-6">
+                    <legend class="col-sm-4 control-label col-form-label pt-0 text-sm-right text-sm-end fs-6">
                         <{$smarty.const._MD_TADUP_SHARE}>
                     </legend>
                     <div class="col-sm-8">
