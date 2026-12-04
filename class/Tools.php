@@ -55,6 +55,17 @@ class Tools
         return false;
     }
 
+    //資料夾是否啟用（根目錄視為啟用）；停用資料夾的內容不提供瀏覽與下載
+    public static function is_cat_enabled($cat_sn = 0)
+    {
+        if (empty($cat_sn)) {
+            return true;
+        }
+        $cat = self::get_tad_uploader($cat_sn);
+
+        return !empty($cat) && '1' === (string) $cat['cat_enable'];
+    }
+
 //以流水號取得某目錄資料
     public static function get_tad_uploader($cat_sn = '')
     {

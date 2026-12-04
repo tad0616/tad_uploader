@@ -1,12 +1,12 @@
-<form action="index.php" method="POST" class="form-horizontal">
+<form action="index.php" method="POST">
     <{$token_form|default:''}>
     <div class="alert alert-warning" style="margin: 10px auto;">
-        <div class="form-group row mb-3">
-            <label for="this_folder" class="col-sm-2 col-form-label text-sm-right text-sm-end control-label">
+        <div class="row mb-3">
+            <label for="this_folder" class="col-sm-2 col-form-label text-sm-end">
                 <{$smarty.const._MD_TADUP_FOLDER}>
             </label>
             <div class="col-sm-4">
-                <select name="this_folder" id="this_folder" class="form-control form-select">
+                <select name="this_folder" id="this_folder" class="form-select">
                     <option value=""></option>
                     <option value="add_cat_title"><{$smarty.const._MD_TADUP_FOLDER_ADD}></option>
                     <{if $cat_sn > 0}>
@@ -26,7 +26,7 @@
             </div>
             <{if $move_option|default:false}>
                 <div class="col-sm-4" id="new_of_cat_sn_select" style="display: none;">
-                    <select name='new_of_cat_sn' class="form-control form-select" aria-label="<{$smarty.const._MD_TADUP_FOLDER_MOVE}>">
+                    <select name='new_of_cat_sn' class="form-select" aria-label="<{$smarty.const._MD_TADUP_FOLDER_MOVE}>">
                         <option value=0><{$smarty.const._MD_TADUP_ROOT}></option>
                         <{$move_option|default:''}>
                     </select>

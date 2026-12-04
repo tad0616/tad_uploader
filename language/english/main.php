@@ -90,3 +90,5 @@ define('_MD_TADUP_SELECT_ALL', 'Select all');
 define('_MD_TADUP_SELECT_FILE', 'Select');
 define('_MD_TADUP_FILE_WHERE', 'File source');
 define('_MD_TADUP_SORT_KEY_HINT', 'Drag to reorder; with a keyboard, focus an item and press Alt+Up or Alt+Down to move it.');
+define('_MD_TADUP_FOLDER_LIST', 'Folder List');
+define('_MD_TADUP_CANT_DELETE_OTHERS', 'This folder (or one of its subfolders) was created by another user, so it cannot be deleted.');

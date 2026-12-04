@@ -1,7 +1,7 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
-use XoopsModules\Tadtools\FooTable;
+use XoopsModules\Tadtools\BootstrapTable;
 use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_uploader\Tools;
@@ -152,6 +152,11 @@ function list_all_data($the_cat_sn = 0)
         return _MD_TADUP_NO_ACCESS_POWER;
     }
 
+    //停用的資料夾只有模組管理員可進入（MC-024）
+    if (!empty($the_cat_sn) && !Tools::is_cat_enabled($the_cat_sn) && empty($_SESSION['tad_upload_adm'])) {
+        redirect_header('index.php', 3, _MD_TADUP_NO_ACCESS_POWER);
+    }
+
     //底下目錄
     $folder_list = get_folder_list($the_cat_sn, $check_up_power);
 
@@ -170,8 +175,8 @@ function list_all_data($the_cat_sn = 0)
         $upform      = $TadUpFiles->upform(true, 'upfile', null, false);
     }
 
-    $FooTable = new FooTable();
-    $FooTable->render(false);
+    //響應式表格（窄螢幕改卡片檢視）；只載入核心與 mobile 擴充，不用 sticky／fixed 以免複製表頭
+    BootstrapTable::render(false, false, false);
 
     $sql    = 'select * from ' . $xoopsDB->prefix('tad_uploader') . ' where cat_sn=?';
     $result = Utility::query($sql, 'i', [$the_cat_sn]);

@@ -22,7 +22,7 @@ function tad_uploader_b_show_1($options)
     $sql        = "SELECT a.cfsn, a.cat_sn, a.cf_name, a.cf_desc, a.file_url
     FROM " . $xoopsDB->prefix('tad_uploader_file') . " AS a
     LEFT JOIN " . $xoopsDB->prefix('tad_uploader') . " AS b ON a.cat_sn = b.cat_sn
-    WHERE b.cat_share = '1' $and_cat_sn
+    WHERE b.cat_share = '1' AND b.cat_enable = '1' $and_cat_sn
     ORDER BY a.up_date DESC
     LIMIT 0, ?";
     $params = [(int) $options[0]];

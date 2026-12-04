@@ -15,7 +15,7 @@
         <{/if}>
 
         <div class="text-center d-grid gap-2">
-            <a href="main.php?op=tad_uploader_cate_form" class="btn btn-info btn-block"><{$smarty.const._MA_TADUP_ADD_FORM}></a>
+            <a href="main.php?op=tad_uploader_cate_form" class="btn btn-info w-100"><{$smarty.const._MA_TADUP_ADD_FORM}></a>
         </div>
     </div>
     <div class="col-sm-9">
@@ -24,7 +24,7 @@
                 <div class="col-sm-4">
                     <h3><a href="../index.php?of_cat_sn=<{$cat_sn|default:''}>"><{$cate.cat_title|escape}></a></h3>
                 </div>
-                <div class="col-sm-8 text-right text-end">
+                <div class="col-sm-8 text-end">
                     <div style="margin-top: 10px;">
                         <{if $now_op!="tad_uploader_cate_form" and $cat_sn}>
                             <button type="button" onclick="delete_tad_uploader_func(<{$cate.cat_sn}>);" class="btn btn-danger" <{if $cate.count|default:0 > 0}>disabled<{/if}>><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
@@ -46,7 +46,7 @@
         <{if $now_op=="tad_uploader_cate_form"}>
             <{include file="$xoops_rootpath/modules/tad_uploader/templates/op_tad_uploader_cate_form.tpl"}>
         <{elseif $files}>
-            <form action="main.php" method="post" class="form-horizontal" role="form">
+            <form action="main.php" method="post" role="form">
                 <div class="table-responsive" tabindex="0" aria-label="<{$smarty.const._MD_TADUP_FILE_LIST}>">
                 <table class="table table-striped table-bordered">
                     <caption style="caption-side: top;"><{$smarty.const._MD_TADUP_FILE_LIST}></caption>
@@ -72,8 +72,8 @@
                                 <td><{$file.up_date}></td>
                                 <td><{$file.cf_size}></td>
                                 <td>
-                                    <button type="button" onclick="delete_file_func(<{$file.cfsn}>,<{$file.cat_sn}>);" class="btn btn-sm btn-xs btn-danger" id="del<{$file.cat_sn}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
-                                    <a href="<{$xoops_url}>/modules/tad_uploader/uploads.php?cfsn=<{$file.cfsn}>" class="btn btn-sm btn-xs btn-info" id="update<{$file.cat_sn}>"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
+                                    <button type="button" onclick="delete_file_func(<{$file.cfsn}>,<{$file.cat_sn}>);" class="btn btn-sm btn-danger" id="del<{$file.cat_sn}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
+                                    <a href="<{$xoops_url}>/modules/tad_uploader/uploads.php?cfsn=<{$file.cfsn}>" class="btn btn-sm btn-info" id="update<{$file.cat_sn}>"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
                                 </td>
                             </tr>
                         <{/foreach}>

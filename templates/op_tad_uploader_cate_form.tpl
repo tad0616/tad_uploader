@@ -1,23 +1,23 @@
 <h3><{if $cate_form_title|default:false}><{$cate_form_title|escape}><{else}><{$smarty.const._MA_TADUP_ADD_FORM}><{/if}></h3>
 
-<form action="<{$smarty.server.PHP_SELF|escape}>" method="POST" enctype="multipart/form-data" class="form-horizontal" role="form">
+<form action="<{$smarty.server.PHP_SELF|escape}>" method="POST" enctype="multipart/form-data" role="form">
     <div class="alert alert-info">
         <div class="row">
             <div class="col-sm-6">
-                <div class="form-group row mb-3">
-                    <label for="of_cat_sn" class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                <div class="row mb-3">
+                    <label for="of_cat_sn" class="col-sm-4 col-form-label text-sm-end">
                         <{$smarty.const._MD_TADUP_FATHER_FOLDER}>
                     </label>
                     <div class="col-sm-8">
-                        <select name="of_cat_sn" class="form-control form-select" id= "of_cat_sn">
+                        <select name="of_cat_sn" class="form-select" id= "of_cat_sn">
                         <option value=""></option>
                         <{$cata_select|default:''}>
                         </select>
                     </div>
                 </div>
 
-                <div class="form-group row mb-3">
-                    <label for="cat_title" class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                <div class="row mb-3">
+                    <label for="cat_title" class="col-sm-4 col-form-label text-sm-end">
                         <{$smarty.const._MD_TADUP_FOLDER_NAME}>
                     </label>
                     <div class="col-sm-8">
@@ -25,8 +25,8 @@
                     </div>
                 </div>
 
-                <div class="form-group row mb-3">
-                    <label for="cat_desc" class="col-sm-4 control-label col-form-label text-sm-right text-sm-end">
+                <div class="row mb-3">
+                    <label for="cat_desc" class="col-sm-4 col-form-label text-sm-end">
                         <{$smarty.const._MD_TADUP_FOLDER_DESC}>
                     </label>
                     <div class="col-sm-8">
@@ -35,43 +35,35 @@
                 </div>
 
 
-                <fieldset class="form-group row mb-3">
-                    <legend class="col-sm-4 control-label col-form-label pt-0 text-sm-right text-sm-end fs-6">
+                <fieldset class="row mb-3">
+                    <legend class="col-sm-4 col-form-label pt-0 text-sm-end fs-6">
                         <{$smarty.const._MD_TADUP_ENABLE}>
                     </legend>
                     <div class="col-sm-8">
-                        <div class="form-check-inline radio-inline">
-                            <label class="form-check-label">
-                                <input class="form-check-input" type="radio" name="cat_enable" id="cat_enable1" value="1" <{if $cat_enable=='1'}>checked<{/if}>>
-                                <{$smarty.const._YES}>
-                            </label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="cat_enable" id="cat_enable1" value="1" <{if $cat_enable=='1'}>checked<{/if}>>
+                            <label class="form-check-label" for="cat_enable1"><{$smarty.const._YES}></label>
                         </div>
-                        <div class="form-check-inline radio-inline">
-                            <label class="form-check-label">
-                                <input class="form-check-input" type="radio" name="cat_enable" id="cat_enable0" value="0" <{if $cat_enable=='0'}>checked<{/if}>>
-                                <{$smarty.const._NO}>
-                            </label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="cat_enable" id="cat_enable0" value="0" <{if $cat_enable=='0'}>checked<{/if}>>
+                            <label class="form-check-label" for="cat_enable0"><{$smarty.const._NO}></label>
                         </div>
                     </div>
                 </fieldset>
 
 
-                <fieldset class="form-group row mb-3">
-                    <legend class="col-sm-4 control-label col-form-label pt-0 text-sm-right text-sm-end fs-6">
+                <fieldset class="row mb-3">
+                    <legend class="col-sm-4 col-form-label pt-0 text-sm-end fs-6">
                         <{$smarty.const._MD_TADUP_SHARE}>
                     </legend>
                     <div class="col-sm-8">
-                        <div class="form-check-inline radio-inline">
-                            <label class="form-check-label">
-                                <input class="form-check-input" type="radio" name="cat_share" id="cat_share1" value="1" <{if $cat_share=='1'}>checked<{/if}>>
-                                <{$smarty.const._YES}>
-                            </label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="cat_share" id="cat_share1" value="1" <{if $cat_share=='1'}>checked<{/if}>>
+                            <label class="form-check-label" for="cat_share1"><{$smarty.const._YES}></label>
                         </div>
-                        <div class="form-check-inline radio-inline">
-                            <label class="form-check-label">
-                                <input class="form-check-input" type="radio" name="cat_share" id="cat_share0" value="0" <{if $cat_share=='0'}>checked<{/if}>>
-                                <{$smarty.const._NO}>
-                            </label>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="cat_share" id="cat_share0" value="0" <{if $cat_share=='0'}>checked<{/if}>>
+                            <label class="form-check-label" for="cat_share0"><{$smarty.const._NO}></label>
                         </div>
                     </div>
                 </fieldset>

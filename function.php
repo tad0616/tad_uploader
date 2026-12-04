@@ -127,27 +127,36 @@ function chk_file_url($url = '')
     return $url;
 }
 
-//解析主機並確認都是公開 IP（排除內網、保留位址），回傳第一個 IP；不符回傳 false
+//解析主機並確認都是公開 IPv4（排除內網、保留、CGNAT 等位址），回傳第一個 IP；不符回傳 false
+//只接受 IPv4：IPv6 字面值有 ::ffff:127.0.0.1、6to4、NAT64 等可繞過檢查的寫法，一律拒絕（只有 IPv6 的主機就不取大小）
 function get_public_host_ip($host)
 {
-    $host = trim((string) $host, '[]');
-    if ('' === $host) {
+    $host = (string) $host;
+    if ('' === $host || false !== strpos($host, ':') || false !== strpos($host, '[')) {
         return false;
     }
-    //gethostbynamel() 只回 IPv4；只有 IPv6 的主機就不取大小
-    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+    $ips = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? [$host] : (gethostbynamel($host) ?: []);
     if (empty($ips)) {
         return false;
     }
+    //filter_var 旗標未涵蓋的特殊網段
+    $blocked = ['0.0.0.0/8', '100.64.0.0/10', '192.0.0.0/24', '192.0.2.0/24', '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/4', '240.0.0.0/4'];
     foreach ($ips as $ip) {
-        if (false === filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        if (false === filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
             return false;
+        }
+        $long = ip2long($ip);
+        foreach ($blocked as $cidr) {
+            [$net, $bits] = explode('/', $cidr);
+            $mask = -1 << (32 - (int) $bits);
+            if (($long & $mask) === (ip2long($net) & $mask)) {
+                return false;
+            }
         }
     }
 
     return $ips[0];
 }
-
 //取得遠端檔案的大小：只連公開 IP、設逾時，避免伺服器被利用來請求內網（SSRF）
 //轉址由程式自行跟隨（最多 $hops 次），每一站都重新檢查；取不到大小時回傳 false（存成 0）
 function remote_file_size($url, $hops = 3)
@@ -179,8 +188,10 @@ function remote_file_size($url, $hops = 3)
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_CONNECTTIMEOUT => 5,
                 CURLOPT_TIMEOUT        => 10,
+                CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+                CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             ];
-            if (!filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+            if (!filter_var($host, FILTER_VALIDATE_IP)) {
                 $port                  = (int) ($parts['port'] ?? ('https' === $scheme ? 443 : 80));
                 $opts[CURLOPT_RESOLVE] = ["{$host}:{$port}:{$ip}"];
             }
@@ -541,11 +552,19 @@ function del_file($cfsn = '', $del_sql = true, $of_cat_sn = '')
 
 //刪除某 cfsn 的實體檔（含縮圖、_info.txt）；須在 del_files() 刪除 files_center 紀錄之前呼叫
 //TadUpFiles::del_files() 以 sub_dir 取代 /image、/file 組路徑，且 hash 圖檔只刪縮圖，實體檔會殘留
-function del_tad_uploader_physical($cfsn)
+function del_tad_uploader_physical($cfsn, $files_sn = 0)
 {
     global $xoopsDB;
     $sql    = 'SELECT `kind`, `file_name`, `hash_filename`, `sub_dir` FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . "` WHERE `col_name`='cfsn' AND `col_sn`=?";
-    $result = Utility::query($sql, 'i', [(int) $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $types  = 'i';
+    $params = [(int) $cfsn];
+    //只刪指定的一筆（替換檔案時保留新上傳的那筆）
+    if (!empty($files_sn)) {
+        $sql .= ' AND `files_sn`=?';
+        $types .= 'i';
+        $params[] = (int) $files_sn;
+    }
+    $result = Utility::query($sql, $types, $params) or Utility::web_error($sql, __FILE__, __LINE__);
     while (list($kind, $file_name, $hash_filename, $sub_dir) = $xoopsDB->fetchRow($result)) {
         $name = '' !== (string) $hash_filename ? (string) $hash_filename : (string) $file_name;
         //路徑來自資料庫，仍防範 ../ 等跳出上傳目錄
@@ -566,6 +585,20 @@ function del_tad_uploader_physical($cfsn)
     }
 }
 
+//取得某 cfsn 目前所有的 files_center 編號
+function get_files_sns_by_cfsn($cfsn)
+{
+    global $xoopsDB;
+    $sql    = 'SELECT `files_sn` FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . "` WHERE `col_name`='cfsn' AND `col_sn`=?";
+    $result = Utility::query($sql, 'i', [(int) $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    $sns    = [];
+    while (list($files_sn) = $xoopsDB->fetchRow($result)) {
+        $sns[] = (int) $files_sn;
+    }
+
+    return $sns;
+}
+
 //下載檔案
 function dlfile($cfsn = '', $name = '')
 {
@@ -576,6 +609,10 @@ function dlfile($cfsn = '', $name = '')
 
     $cf = get_tad_uploader_file($cfsn);
     if (empty($cf) || !Tools::check_up_power('catalog', $cf['cat_sn'])) {
+        redirect_header('index.php', 3, _MD_TADUP_NO_ACCESS_POWER);
+    }
+    //停用資料夾內的檔案不提供下載（模組管理員除外）
+    if (!Tools::is_cat_enabled($cf['cat_sn']) && empty($_SESSION['tad_upload_adm'])) {
         redirect_header('index.php', 3, _MD_TADUP_NO_ACCESS_POWER);
     }
     if ($xoopsUser) {
@@ -705,6 +742,11 @@ function delete_tad_uploader($cat_sn = '')
         redirect_header($_SERVER['PHP_SELF'], 3, sprintf(_MD_TADUP_CANT_DELETE1, get_subcat_num($cat_sn), $file_num));
     }
 
+    //非管理員：整棵資料夾（含自己）都須為本人建立，否則整個不刪，避免只刪掉一部分（MC-022）
+    if ('' !== $where && count_others_cats($cat_sn, (int) $uid) > 0) {
+        redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_CANT_DELETE_OTHERS);
+    }
+
     //找出所屬資料夾（皆已確認無檔案）
     $sql    = 'SELECT `cat_sn` FROM `' . $xoopsDB->prefix('tad_uploader') . '` WHERE `of_cat_sn`=? ' . $where;
     $result = Utility::query($sql, 'i', [$cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR2);
@@ -731,6 +773,25 @@ function delete_tad_uploader($cat_sn = '')
             xoops_groupperm_deletebymoditem($xoopsModule->getVar('mid'), 'catalog_up', $cat_sn);
         }
     }
+}
+
+//計算某資料夾（含自己與所有子孫）中不是 $uid 建立的資料夾數
+function count_others_cats($cat_sn, $uid)
+{
+    global $xoopsDB;
+    $cat = Tools::get_tad_uploader($cat_sn);
+    if (empty($cat)) {
+        return 0;
+    }
+    $total = ((int) $cat['uid'] !== (int) $uid) ? 1 : 0;
+
+    $sql    = 'SELECT `cat_sn` FROM `' . $xoopsDB->prefix('tad_uploader') . '` WHERE `of_cat_sn`=?';
+    $result = Utility::query($sql, 'i', [(int) $cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR2);
+    while (list($sub_cat_sn) = $xoopsDB->fetchRow($result)) {
+        $total += count_others_cats($sub_cat_sn, $uid);
+    }
+
+    return $total;
 }
 
 //取得某資料夾檔案數
@@ -816,12 +877,12 @@ function tad_uploader_cate_form($cat_sn = '')
 
     //可見群組
     $SelectGroup_name = new \XoopsFormSelectGroup('view_group', 'catalog', true, $read_group, 6, true);
-    $SelectGroup_name->setExtra("class='form-control' id='view_group'");
+    $SelectGroup_name->setExtra("class='form-select' id='view_group'");
     $enable_group = $SelectGroup_name->render();
 
     //可上傳群組
     $SelectGroup_name = new \XoopsFormSelectGroup('upload_group', 'catalog_up', true, $post_group, 6, true);
-    $SelectGroup_name->setExtra("class='form-control' id='upload_group'");
+    $SelectGroup_name->setExtra("class='form-select' id='upload_group'");
     $enable_upload_group = $SelectGroup_name->render();
 
     $xoopsTpl->assign('cata_select', $cata_select);

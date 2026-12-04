@@ -4,11 +4,11 @@
 <{if $cat_title|default:false}>
     <h3><{$cat_title|default:''|escape}>
         <{if $up_power and $cat_sn > 0 and $xoops_isuser|default:false}>
-            <a href="index.php?op=tad_uploader_cate_form&cat_sn=<{$cat_sn|default:''}>" class="btn btn-warning btn-sm btn-xs"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
+            <a href="index.php?op=tad_uploader_cate_form&cat_sn=<{$cat_sn|default:''}>" class="btn btn-warning btn-sm"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
         <{/if}>
     </h3>
 <{else}>
-    <h3 class="sr-only visually-hidden"><{$smarty.const._MD_TADUP_FILE_LIST}></h3>
+    <h3 class="visually-hidden"><{$smarty.const._MD_TADUP_FILE_LIST}></h3>
 <{/if}>
 
 <{if $up_power and $xoops_isuser|default:false and ($folder_list or $files_list)}>

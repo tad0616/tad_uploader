@@ -52,7 +52,7 @@
         });
 
         //***目錄排序****
-        $("#dir_sort").sortable({opacity: 0.6, cursor: "move", update: function() {
+        $("#dir_sort, #dir_table > tbody").sortable({opacity: 0.6, cursor: "move", update: function() {
             var order = $(this).sortable('serialize');
             $.post('save_dir_sort.php', order + '&XOOPS_TOKEN_REQUEST=<{$xoops_token|default:''}>', function(theResponse){
                 $('#save_msg').html(theResponse);
@@ -61,7 +61,7 @@
         });
 
         //***檔案排序****
-        $("#sort").sortable({opacity: 0.6, cursor: "move", update: function() {
+        $("#sort, #file_table > tbody").sortable({opacity: 0.6, cursor: "move", update: function() {
             var order = $(this).sortable('serialize');
             $.post('save_file_sort.php', order + '&XOOPS_TOKEN_REQUEST=<{$xoops_token|default:''}>', function(theResponse){
                 $('#save_msg').html(theResponse);
@@ -70,7 +70,7 @@
         });
 
         //***鍵盤排序：焦點在某列內時 Alt+↑／↓ 移動該列，存檔與拖曳共用 update***
-        $("#dir_sort, #sort").on("keydown", function(e) {
+        $("#dir_sort, #sort, #dir_table > tbody, #file_table > tbody").on("keydown", function(e) {
             if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
             var $row = $(e.target).closest($(this).children());
             var $to = e.key === "ArrowUp" ? $row.prev() : $row.next();
@@ -96,7 +96,6 @@
 
     function chk_selected_files(){
         var atLeastOneIsChecked = $('input.selected_file:checked').length;
-        console.log(atLeastOneIsChecked);
         if(atLeastOneIsChecked >0){
             $("#files_tool").show();
         }else{

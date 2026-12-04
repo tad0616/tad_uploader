@@ -9,3 +9,8 @@
 #of_cat_sn>option[disabled] {
     color: rgb(146, 99, 99);
   }
+
+/* Bootstrap Table：表格邊框造成 1px 溢出時會出現多餘的垂直捲軸 */
+.bootstrap-table .fixed-table-container .fixed-table-body:has(> .tad-uploader-table) {
+    overflow-y: hidden;
+}

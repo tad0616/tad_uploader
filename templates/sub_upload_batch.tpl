@@ -1,4 +1,4 @@
-<form action="uploads.php" method="post" id="myForm" class="form-horizontal" enctype="multipart/form-data">
+<form action="uploads.php" method="post" id="myForm" enctype="multipart/form-data">
     <div class="alert alert-success">
         <{$smarty.const._MD_TADUP_BATCH_UPLOAD_TO}>
         <span class="fw-bold text-danger-emphasis">
@@ -6,19 +6,19 @@
         </span>
     </div>
 
-    <div class="form-group row mb-3">
-        <label for="batch_cat_sn" class="col-sm-2 control-label col-form-label text-sm-right text-sm-end">
+    <div class="row mb-3">
+        <label for="batch_cat_sn" class="col-sm-2 col-form-label text-sm-end">
             <{$smarty.const._MD_TADUP_SELECT_FOLDER}>
         </label>
         <div class="col-sm-4">
-            <select name="cat_sn" id="batch_cat_sn" size="1" class="form-control form-select">
+            <select name="cat_sn" id="batch_cat_sn" size="1" class="form-select">
                 <{if $tad_upload_adm|default:false}>
                     <option value=""><{$smarty.const._MD_TADUP_ROOT}></option>
                 <{/if}>
                 <{$cate_select|default:''}>
             </select>
         </div>
-        <label for="batch_new_cat_sn" class="col-sm-2 control-label col-form-label text-sm-right text-sm-end">
+        <label for="batch_new_cat_sn" class="col-sm-2 col-form-label text-sm-end">
             <{$smarty.const._MD_TADUP_CREATE_NEW_FOLDER}>
         </label>
         <div class="col-sm-4">
@@ -42,11 +42,9 @@
         <{foreach from=$all_file item=f}>
             <tr>
                 <td style="word-wrap: break-word;">
-                    <div class="form-check-inline checkbox-inline">
-                        <label class="form-check-label">
-                            <input type="checkbox" name="files[<{$f.filename|escape}>]" value="<{$f.file|escape}>"  class="form-check-input" checked>
-                            <{$f.file|escape}>
-                        </label>
+                    <div class="form-check">
+                        <input type="checkbox" name="files[<{$f.filename|escape}>]" value="<{$f.file|escape}>" id="batch_file_<{$f@index}>" class="form-check-input" checked>
+                        <label class="form-check-label" for="batch_file_<{$f@index}>"><{$f.file|escape}></label>
                     </div>
                 </td>
                 <td>

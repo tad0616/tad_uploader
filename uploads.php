@@ -140,19 +140,27 @@ function update_tad_uploader($cfsn = '')
     }
 
     if (!empty($_FILES['upfile']['name'][0])) {
-        //先刪掉原有檔案
-        del_tad_uploader_physical($cfsn);
+        //先記下舊檔，等新檔上傳成功才刪除；新檔被 TadUpFiles 拒收時會 redirect 結束，舊檔與紀錄都保留（MC-023）
+        $old_files_sns = get_files_sns_by_cfsn($cfsn);
         $TadUpFiles->set_dir('subdir', "/user_{$uid}");
         $TadUpFiles->set_col('cfsn', $cfsn);
-        $TadUpFiles->del_files('', '', true); //權限已由 chk_file_power() 把關
 
         foreach ($_FILES['upfile']['name'] as $i => $name) {
-            $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_name`=?, `cf_desc`=?, `cf_type`=?, `cf_size`=? ' . $uptime . ' WHERE `cfsn`=?';
+            $new_files_sn = $TadUpFiles->upload_one_file($name, $_FILES['upfile']['tmp_name'][$i], $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], null, null, '', $cf_desc, true, true);
+            if (empty($new_files_sn)) {
+                continue;
+            }
+
+            $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_name`=?, `cf_desc`=?, `cf_type`=?, `cf_size`=?, `file_url`=\'\' ' . $uptime . ' WHERE `cfsn`=?';
             Utility::query($sql, 'isssii', [$cat_sn, $name, $cf_desc, $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-            $TadUpFiles->upload_one_file($name, $_FILES['upfile']['tmp_name'][$i], $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], null, null, '', $cf_desc, true, true);
-        }
-    } elseif (!empty($file_url)) {
+            //新檔已寫入，才刪除舊檔（實體檔與 files_center 紀錄）
+            foreach ($old_files_sns as $old_files_sn) {
+                del_tad_uploader_physical($cfsn, $old_files_sn);
+                $TadUpFiles->del_files($old_files_sn, '', true); //權限已由 chk_file_power() 把關
+            }
+            $old_files_sns = [];
+        }    } elseif (!empty($file_url)) {
         $size = remote_file_size($file_url);
         $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_name`=?, `cf_desc`=?, `cf_size`=? ' . $uptime . ', `file_url`=? WHERE `cfsn`=?';
         Utility::query($sql, 'issisi', [$cat_sn, Utility::get_basename($file_url), $cf_desc, $size, $file_url, $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);

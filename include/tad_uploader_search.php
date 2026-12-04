@@ -38,7 +38,8 @@ function tad_uploader_search($queryarray, $andor, $limit, $offset, $userid)
         //沒有該目錄瀏覽權限者不列出（同目錄只查一次）
         $cs = (int) $myrow['cat_sn'];
         if (!isset($can[$cs])) {
-            $can[$cs] = \XoopsModules\Tad_uploader\Tools::check_up_power('catalog', $cs);
+            $can[$cs] = \XoopsModules\Tad_uploader\Tools::check_up_power('catalog', $cs)
+                && (!empty($_SESSION['tad_upload_adm']) || \XoopsModules\Tad_uploader\Tools::is_cat_enabled($cs)); //停用資料夾不列出
         }
         if (!$can[$cs] || $skipped++ < $offset) {
             continue;
