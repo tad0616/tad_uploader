@@ -299,8 +299,8 @@ class Update
 
             if (file_exists($from)) {
                 if (rename($from, $to)) {
-                    $sql2 = 'insert into ' . $xoopsDB->prefix('tad_uploader_files_center') . " (`col_name`, `col_sn`, `sort`, `kind`, `file_name`, `file_type`, `file_size`, `description`, `counter`, `original_filename` , `hash_filename` , `sub_dir`) values('cfsn' ,'{$cfsn}' ,'1' ,'{$kind}' ,'{$safe_file_name}' ,'{$cf_type}' ,'{$cf_size}' ,'{$cf_desc}' ,'{$cf_count}' ,'{$cf_name}' ,'{$new_file_name}.{$ext}' ,'/user_{$uid}')";
-                    $xoopsDB->queryF($sql2) or Utility::web_error($sql2);
+                    $sql2 = 'insert into ' . $xoopsDB->prefix('tad_uploader_files_center') . " (`col_name`, `col_sn`, `sort`, `kind`, `file_name`, `file_type`, `file_size`, `description`, `counter`, `original_filename` , `hash_filename` , `sub_dir`) values('cfsn', ?, '1', ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    Utility::query($sql2, 'isssisisss', [(int) $cfsn, $kind, $safe_file_name, $cf_type, (int) $cf_size, $cf_desc, (int) $cf_count, $cf_name, "{$new_file_name}.{$ext}", "/user_{$uid}"]) or Utility::web_error($sql2);
                     $fp = fopen($readme, 'wb');
                     if (is_resource($fp)) {
                         fwrite($fp, $cf_name);
