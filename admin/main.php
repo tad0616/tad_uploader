@@ -179,6 +179,7 @@ function get_cate_data($cat_sn = 0)
     $data['enable'] = $enable;
     $data['share'] = $share;
     $data['cat_count'] = $cat_count;
+    $data['count'] = get_catfile_num($cat_sn);
     $data['cat_enable'] = $cat_enable;
     $data['cat_share'] = $cat_share;
 

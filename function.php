@@ -661,26 +661,18 @@ function delete_tad_uploader($cat_sn = '')
         redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_LOGIN);
     }
 
-    //找出所屬資料夾
+    //資料夾（含子孫）仍有檔案就不刪，避免連帶刪掉檔案
+    $file_num = get_catfile_num($cat_sn);
+    if ($file_num > 0) {
+        redirect_header($_SERVER['PHP_SELF'], 3, sprintf(_MD_TADUP_CANT_DELETE1, get_subcat_num($cat_sn), $file_num));
+    }
+
+    //找出所屬資料夾（皆已確認無檔案）
     $sql    = 'SELECT `cat_sn` FROM `' . $xoopsDB->prefix('tad_uploader') . '` WHERE `of_cat_sn`=? ' . $where;
     $result = Utility::query($sql, 'i', [$cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR2);
 
     while (list($sub_cat_sn) = $xoopsDB->fetchRow($result)) {
         delete_tad_uploader($sub_cat_sn);
-    }
-
-    //找出所屬檔案
-    $flies  = [];
-    $sql    = 'SELECT `cfsn`, `cf_name` FROM `' . $xoopsDB->prefix('tad_uploader_file') . '` WHERE `cat_sn`=?';
-    $result = Utility::query($sql, 'i', [$cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR2);
-
-    while (list($cfsn, $cf_name) = $xoopsDB->fetchRow($result)) {
-        $flies[$cfsn] = $cf_name;
-    }
-
-    //刪除所屬檔案
-    if (!empty($flies)) {
-        delfile($flies);
     }
 
     //取得某資料夾檔案數
@@ -711,11 +703,16 @@ function get_catfile_num($cat_sn = 0)
         return;
     }
 
-    $sql    = 'SELECT COUNT(*) FROM `' . $xoopsDB->prefix('tad_uploader_file') . '` AS a, `' . $xoopsDB->prefix('tad_uploader') . '` AS b WHERE a.`cat_sn`=b.`cat_sn` AND (a.`cat_sn`=? OR b.`of_cat_sn`=?)';
-    $result = Utility::query($sql, 'ii', [$cat_sn, $cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR2);
-    $total  = 0;
-    while (list($data) = $xoopsDB->fetchRow($result)) {
-        $total += $data;
+    //含所有子孫資料夾的檔案數
+    $sql    = 'SELECT COUNT(*) FROM `' . $xoopsDB->prefix('tad_uploader_file') . '` WHERE `cat_sn`=?';
+    $result = Utility::query($sql, 'i', [$cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR2);
+    list($total) = $xoopsDB->fetchRow($result);
+    $total = (int) $total;
+
+    $sql    = 'SELECT `cat_sn` FROM `' . $xoopsDB->prefix('tad_uploader') . '` WHERE `of_cat_sn`=?';
+    $result = Utility::query($sql, 'i', [$cat_sn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR2);
+    while (list($sub_cat_sn) = $xoopsDB->fetchRow($result)) {
+        $total += get_catfile_num($sub_cat_sn);
     }
 
     return $total;
