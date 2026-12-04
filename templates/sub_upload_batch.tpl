@@ -12,7 +12,7 @@
         </label>
         <div class="col-sm-4">
             <select name="cat_sn" id="batch_cat_sn" size="1" class="form-control form-select">
-                <{if $smarty.session.tad_upload_adm|default:false}>
+                <{if $tad_upload_adm|default:false}>
                     <option value=""><{$smarty.const._MD_TADUP_ROOT}></option>
                 <{/if}>
                 <{$cate_select|default:''}>

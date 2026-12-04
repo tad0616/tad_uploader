@@ -3,7 +3,7 @@
     <div class="col-sm-3">
         <{$ztree_code|default:''}>
 
-        <{if $cat_sn!="" and $now_op!="tad_uploader_cate_form"}>
+        <{if $cat_sn|default:0 > 0 and $now_op!="tad_uploader_cate_form"}>
             <div>
                 <h3><{$cate.cat_title|escape}></h3>
                 <ul>
@@ -19,7 +19,7 @@
         </div>
     </div>
     <div class="col-sm-9">
-        <{if $cat_sn!="" and $now_op!="tad_uploader_cate_form"}>
+        <{if $cat_sn|default:0 > 0 and $now_op!="tad_uploader_cate_form"}>
             <div class="row">
                 <div class="col-sm-4">
                     <h3><a href="../index.php?of_cat_sn=<{$cat_sn|default:''}>"><{$cate.cat_title|escape}></a></h3>

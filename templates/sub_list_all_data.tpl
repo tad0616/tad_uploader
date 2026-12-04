@@ -68,7 +68,7 @@
                 <{foreach from=$files_list item=file}>
                     <tr id="tr_<{$file.cfsn}>">
                         <td headers="h1" colspan=2>
-                            <{if $smarty.session.tad_upload_adm || $file.uid == $xoops_userid}>
+                            <{if $tad_upload_adm|default:false || $file.uid == $xoops_userid}>
                             <input type="checkbox" name="select_files[<{$file.cfsn}>]" value="<{$file.cf_name|escape}>" class="u<{$file.cat_sn}> selected_file" aria-label="<{$smarty.const._MD_TADUP_SELECT_FILE}> <{$file.cf_name|escape}>" onChange="chk_selected_files();">
                             <{/if}>
                             <{if $file.pic|default:false}>
@@ -94,7 +94,7 @@
                         <{/if}>
 
                         <td headers="h6" style="text-align:center;" nowrap>
-                            <{if $smarty.session.tad_upload_adm || $file.uid == $xoops_userid}>
+                            <{if $tad_upload_adm|default:false || $file.uid == $xoops_userid}>
                                 <button type="button" onclick="delete_file_func(<{$file.cfsn}>);" class="btn btn-sm btn-xs btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
                                 <a href="uploads.php?cfsn=<{$file.cfsn}>" class="btn btn-sm btn-xs btn-warning"><i class="fa fa-pencil" aria-hidden="true"></i>  <{$smarty.const._TAD_EDIT}></a>
                             <{/if}>
