@@ -8,7 +8,7 @@ $tad_uploader = [1, 2, 3];
 $tad_uploader_up = [1];
 
 //上層權限
-$of_cat_sn = (int) $_GET['of_cat_sn'];
+$of_cat_sn = \Xmf\Request::getInt('of_cat_sn', 0, 'GET');
 if ($of_cat_sn) {
     $tad_uploader = Utility::get_perm($of_cat_sn, 'catalog');
     $tad_uploader_up = Utility::get_perm($of_cat_sn, 'catalog_up');

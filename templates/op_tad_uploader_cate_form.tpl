@@ -1,4 +1,4 @@
-<h3><{if $cat_title|default:false}><{$smarty.const._MD_TADUP_ADD_FORM|sprintf:$cat_title|escape}><{else}><{$smarty.const._MA_TADUP_ADD_FORM}><{/if}></h3>
+<h3><{if $cate_form_title|default:false}><{$cate_form_title|escape}><{else}><{$smarty.const._MA_TADUP_ADD_FORM}><{/if}></h3>
 
 <form action="<{$smarty.server.PHP_SELF|escape}>" method="POST" enctype="multipart/form-data" class="form-horizontal" role="form">
     <div class="alert alert-info">

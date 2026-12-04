@@ -53,5 +53,15 @@ function xoops_module_update_tad_uploader()
         Update::go_original_filename();
     }
 
+    //smallint 主鍵與計數欄放大為 int
+    if (Update::chk_int_cols()) {
+        Update::go_int_cols();
+    }
+
+    //files_center 補 (col_name, col_sn) 索引
+    if (Update::chk_fc_index()) {
+        Update::go_fc_index();
+    }
+
     return true;
 }

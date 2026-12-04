@@ -22,7 +22,8 @@ if (in_array($op, ['add_tad_uploader', 'delete_tad_uploader', 'del_file'], true)
 switch ($op) {
     case 'add_tad_uploader':
         list_tad_uploader_cate_tree($cat_sn);
-        add_tad_uploader($cat_sn, $_POST['cat_title'], $_POST['cat_desc'], $_POST['cat_enable'], $of_cat_sn, $_POST['add_to_cat'], $_POST['cat_share'], $_POST['cat_sort'], $_POST['cat_count'], $_POST['catalog'], $_POST['catalog_up'], 'admin');
+        //表單沒有 add_to_cat；群組全不勾時 catalog／catalog_up 不會送出（save_perm() 對 [] 與 null 處理相同）
+        add_tad_uploader($cat_sn, Request::getText('cat_title', '', 'POST'), Request::getText('cat_desc', '', 'POST'), Request::getString('cat_enable', '1', 'POST'), $of_cat_sn, Request::getInt('add_to_cat', 0, 'POST'), Request::getString('cat_share', 'auto', 'POST'), Request::getInt('cat_sort', 0, 'POST'), Request::getInt('cat_count', 0, 'POST'), Request::getArray('catalog', [], 'POST'), Request::getArray('catalog_up', [], 'POST'), 'admin');
         header('location: ' . $_SERVER['PHP_SELF']);
         exit;
 

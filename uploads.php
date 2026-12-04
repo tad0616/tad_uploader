@@ -121,17 +121,17 @@ function update_tad_uploader($cfsn = '')
     if ('' !== $creat_new_cat) {
         $cat_sn = add_tad_uploader('', $creat_new_cat, '', '1', 0, Request::getInt('add_to_cat'));
     } else {
-        $cat_sn = (int) $_POST['add_to_cat'];
+        $cat_sn = Request::getInt('add_to_cat', 0, 'POST');
         chk_cat_up_power($cat_sn);
     }
 
     //檔案存放在原上傳者目錄
     $uid = (int) $file['uid'];
 
-    $file_url = empty($_POST['file_url']) ? '' : chk_file_url($_POST['file_url']);
-    $cf_desc = empty($_POST['cf_desc']) ? '' : $_POST['cf_desc'];
+    $file_url = chk_file_url(Request::getText('file_url', '', 'POST'));
+    $cf_desc = Request::getText('cf_desc', '', 'POST');
 
-    if ('1' == ($_POST['new_date'] ?? '')) {
+    if ('1' === Request::getString('new_date', '', 'POST')) {
         $now = date('Y-m-d H:i:s');
         $uptime = ", `up_date`='{$now}'";
     } else {
@@ -182,7 +182,8 @@ function tad_uploader_batch_import()
     $batch_dir = realpath(Utility::auto_charset(_TAD_UPLOADER_BATCH_DIR, 'os'));
 
     set_time_limit(0);
-    foreach ((array) $_POST['files'] as $filename => $file_path) {
+    $cf_descs = Request::getArray('cf_desc', [], 'POST');
+    foreach (Request::getArray('files', [], 'POST') as $filename => $file_path) {
         //只接受批次目錄下的單層檔名，阻擋 ../ 等路徑穿越
         //不用 basename()：它受 locale 影響，可能截掉中文檔名開頭
         $file_path = (string) $file_path;
@@ -203,7 +204,7 @@ function tad_uploader_batch_import()
             continue;
         }
 
-        $cf_desc = is_string($_POST['cf_desc'][$filename] ?? null) ? $_POST['cf_desc'][$filename] : '';
+        $cf_desc = is_string($cf_descs[$filename] ?? null) ? $cf_descs[$filename] : '';
         $type = mime_content_type($file_src);
         $cf_sort = get_file_max_sort($cat_sn);
         $size = filesize($file_src);

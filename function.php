@@ -1,4 +1,5 @@
 <?php
+use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
 use XoopsModules\Tadtools\TadUpFiles;
 use XoopsModules\Tadtools\Utility;
@@ -39,13 +40,15 @@ function add_tad_uploader_file()
 {
     global $xoopsDB, $xoopsUser, $TadUpFiles;
 
-    $file_url = isset($_POST['file_url']) ? chk_file_url($_POST['file_url']) : '';
+    $file_url      = chk_file_url(Request::getText('file_url', '', 'POST'));
+    $creat_new_cat = Request::getText('creat_new_cat', '', 'POST');
+    $add_to_cat    = Request::getInt('add_to_cat', 0, 'POST');
 
-    if (!empty($_POST['creat_new_cat'])) {
+    if (!empty($creat_new_cat)) {
         //表單沒有 cat_sn 欄位，新資料夾的上層即 add_to_cat
-        $cat_sn = add_tad_uploader('', (string) $_POST['creat_new_cat'], '', '1', 0, (int) ($_POST['add_to_cat'] ?? 0));
+        $cat_sn = add_tad_uploader('', $creat_new_cat, '', '1', 0, $add_to_cat);
     } else {
-        $cat_sn = (int) $_POST['add_to_cat'];
+        $cat_sn = $add_to_cat;
         chk_cat_up_power($cat_sn);
     }
 
@@ -56,7 +59,8 @@ function add_tad_uploader_file()
     $uid     = $xoopsUser->uid();
     $cf_sort = 1;
 
-    $cf_desc = (string) $_POST['cf_desc'];
+    $post_desc = Request::getText('cf_desc', '', 'POST');
+    $cf_desc   = $post_desc;
     $now     = date('Y-m-d H:i:s');
     $cat_sn  = (int) $cat_sn;
 
@@ -73,7 +77,7 @@ function add_tad_uploader_file()
     } else {
         // die(var_export($_FILES));
         foreach ($_FILES['upfile']['name'] as $i => $name) {
-            if (empty($_POST['cf_desc'])) {
+            if (empty($post_desc)) {
                 $cf_desc = $name;
             }
 
@@ -123,73 +127,107 @@ function chk_file_url($url = '')
     return $url;
 }
 
-//取得遠端檔案的大小
-function remote_file_size($url)
+//解析主機並確認都是公開 IP（排除內網、保留位址），回傳第一個 IP；不符回傳 false
+function get_public_host_ip($host)
+{
+    $host = trim((string) $host, '[]');
+    if ('' === $host) {
+        return false;
+    }
+    //gethostbynamel() 只回 IPv4；只有 IPv6 的主機就不取大小
+    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+    if (empty($ips)) {
+        return false;
+    }
+    foreach ($ips as $ip) {
+        if (false === filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return false;
+        }
+    }
+
+    return $ips[0];
+}
+
+//取得遠端檔案的大小：只連公開 IP、設逾時，避免伺服器被利用來請求內網（SSRF）
+//轉址由程式自行跟隨（最多 $hops 次），每一站都重新檢查；取不到大小時回傳 false（存成 0）
+function remote_file_size($url, $hops = 3)
 {
     // 檢查URL格式
     if (!filter_var($url, FILTER_VALIDATE_URL)) {
         return false;
     }
-
-    // 方法1: 使用 get_headers()
-    if (function_exists('get_headers')) {
-        $headers = get_headers($url, 1);
-        if (isset($headers['Content-Length'])) {
-            return (int) $headers['Content-Length'];
-        }
-        // 某些伺服器回傳小寫標頭
-        if (isset($headers['content-length'])) {
-            return (int) $headers['content-length'];
-        }
+    $parts  = parse_url($url);
+    $scheme = strtolower($parts['scheme'] ?? '');
+    $host   = (string) ($parts['host'] ?? '');
+    if (!in_array($scheme, ['http', 'https'], true) || '' === $host) {
+        return false;
+    }
+    $ip = get_public_host_ip($host);
+    if (false === $ip) {
+        return false;
     }
 
-    // 方法2: 使用 curl
+    // 方法1: 使用 curl，並把主機釘選到已檢查的 IP，避免 DNS 重新綁定
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         if ($ch !== false) {
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_HEADER, true);
-            curl_setopt($ch, CURLOPT_NOBODY, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+            $opts = [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HEADER         => true,
+                CURLOPT_NOBODY         => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT        => 10,
+            ];
+            if (!filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+                $port                  = (int) ($parts['port'] ?? ('https' === $scheme ? 443 : 80));
+                $opts[CURLOPT_RESOLVE] = ["{$host}:{$port}:{$ip}"];
+            }
+            curl_setopt_array($ch, $opts);
 
-            $data = curl_exec($ch);
-            $size = curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+            curl_exec($ch);
+            $code     = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $size     = curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+            $location = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
             //PHP 8.0 起 curl_close() 無作用，8.5 起棄用
             if (PHP_VERSION_ID < 80000) {
                 curl_close($ch);
             }
 
-            if ($size != -1) {
-                return (int) $size;
+            if ($code >= 300 && $code < 400) {
+                return ($hops > 0 && '' !== $location) ? remote_file_size($location, $hops - 1) : false;
             }
+
+            return (200 === $code && $size >= 0) ? (int) $size : false;
         }
     }
 
-    // 方法3: 使用 stream get_headers
+    // 方法2: 沒有 curl 時用 get_headers（不跟隨轉址、設逾時）
     $context = stream_context_create([
         'http' => [
-            'method' => 'HEAD',
-            'follow_location' => 1,
-            'ignore_errors' => true,
+            'method'          => 'HEAD',
+            'follow_location' => 0,
+            'timeout'         => 10,
+            'ignore_errors'   => true,
         ],
-        'ssl' => [
-            'verify_peer' => false,
+        'ssl'  => [
+            'verify_peer'      => false,
             'verify_peer_name' => false,
         ],
     ]);
-
-    $fd = @fopen($url, 'rb', false, $context);
-    if ($fd) {
-        $meta = stream_get_meta_data($fd);
-        fclose($fd);
-
-        if ($meta && isset($meta['wrapper_data'])) {
-            foreach ($meta['wrapper_data'] as $header) {
-                if (preg_match('/Content-Length: (\d+)/i', $header, $matches)) {
-                    return (int) $matches[1];
-                }
-            }
+    //外部連結失效是預期情況，抑制連線警告以免輸出在 header() 轉址之前
+    $headers = @get_headers($url, true, $context);
+    if (is_array($headers) && preg_match('#^HTTP/\S+\s+(\d{3})#', (string) ($headers[0] ?? ''), $m)) {
+        $code    = (int) $m[1];
+        $headers = array_change_key_case($headers, CASE_LOWER);
+        $location = $headers['location'] ?? '';
+        if ($code >= 300 && $code < 400) {
+            //相對路徑的轉址不處理
+            return ($hops > 0 && is_string($location) && preg_match('#^https?://#i', $location)) ? remote_file_size($location, $hops - 1) : false;
+        }
+        if (200 === $code && isset($headers['content-length']) && !is_array($headers['content-length'])) {
+            return (int) $headers['content-length'];
         }
     }
 
@@ -791,6 +829,8 @@ function tad_uploader_cate_form($cat_sn = '')
 
     $xoopsTpl->assign('cata_select', $cata_select);
     $xoopsTpl->assign('cat_title', $cat_title);
+    //sprintf 不是 Smarty 內建修飾器（Smarty 5 需註冊），標題在 PHP 端組好
+    $xoopsTpl->assign('cate_form_title', '' !== (string) $cat_title ? sprintf(_MD_TADUP_ADD_FORM, $cat_title) : '');
     $xoopsTpl->assign('cat_desc', $cat_desc);
     $xoopsTpl->assign('enable_group', $enable_group);
     $xoopsTpl->assign('enable_upload_group', $enable_upload_group);

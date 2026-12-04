@@ -2,7 +2,7 @@
     <ol class="vertical_menu">
         <{foreach item=link from=$block.link}>
             <li>
-                <a href="<{$xoops_url}>/modules/tad_uploader/index.php?op=dlfile&cfsn=<{$link.cfsn}>&cat_sn=<{$link.cat_sn}>&fn=<{$link.cf_name|escape}>" class="iconize" target="_blank"><{$link.title|escape}></a>
+                <a href="<{$xoops_url}>/modules/tad_uploader/index.php?op=dlfile&cfsn=<{$link.cfsn}>&cat_sn=<{$link.cat_sn}>&fn=<{$link.fn|default:''}>" class="iconize" target="_blank"><{$link.title|escape}></a>
             </li>
         <{/foreach}>
     </ol>

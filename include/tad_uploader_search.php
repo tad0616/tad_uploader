@@ -47,7 +47,7 @@ function tad_uploader_search($queryarray, $andor, $limit, $offset, $userid)
             break;
         }
         $ret[$i]['image'] = 'images/folder.png';
-        $ret[$i]['link']  = 'index.php?op=dlfile&fn=' . rawurlencode($myrow['cf_name']) . '&cfsn=' . $myrow['cfsn'];
+        $ret[$i]['link']  = 'index.php?op=dlfile&fn=' . rawurlencode(rawurlencode((string) $myrow['cf_name'])) . '&cfsn=' . $myrow['cfsn'];
         $ret[$i]['title'] = $myrow['cf_name'];
         $ret[$i]['time']  = strtotime($myrow['up_date']);
         $ret[$i]['uid']   = $myrow['uid'];

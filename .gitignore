@@ -217,3 +217,10 @@ pip-log.txt
 MODULE-CHECK.md
 TEST-CHECKLIST.md
 handoff.md
+.codegraph/
+.claude/settings.local.json
+*-old.php
+*-old.tpl
+*_bak.php
+/del*.php
+*.md

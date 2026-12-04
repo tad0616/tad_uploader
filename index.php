@@ -286,6 +286,9 @@ function get_files_list($the_cat_sn = '', $check_up_power = '')
         $all[$i]['fname']    = ('img' === $ff['kind']) ? '' : $fname;
         $all[$i]['cfsn']     = $cfsn;
         $all[$i]['cf_name']  = $cf_name;
+        //下載比對的是 files_center.original_filename；TadUpFiles::add_file_counter() 會解碼兩次，故雙重編碼（同 TadUpFiles 寫法）
+        $dl_name             = '' !== (string) ($ff['original_filename'] ?? '') ? (string) $ff['original_filename'] : (string) $cf_name;
+        $all[$i]['fn']       = rawurlencode(rawurlencode($dl_name));
         $all[$i]['up_date']  = $up_date;
         $all[$i]['size']     = $size;
         $all[$i]['cf_count'] = $cf_count;

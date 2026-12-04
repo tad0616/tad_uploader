@@ -366,4 +366,91 @@ class Update
 
         return true;
     }
+
+    //主鍵、關聯欄與計數欄原為 smallint（上限 65535／32767），超過後寫入或 +1 會失敗，改為 int
+    private static $int_cols = [
+        'tad_uploader'              => [
+            'cat_sn'    => "int(10) unsigned NOT NULL AUTO_INCREMENT",
+            'of_cat_sn' => "int(10) unsigned NOT NULL DEFAULT '0'",
+            'cat_count' => "int(11) NOT NULL DEFAULT '0'",
+        ],
+        'tad_uploader_file'         => [
+            'cfsn'     => "int(10) unsigned NOT NULL AUTO_INCREMENT",
+            'cat_sn'   => "int(10) unsigned NOT NULL DEFAULT '0'",
+            'cf_count' => "int(10) unsigned NOT NULL DEFAULT '0'",
+        ],
+        'tad_uploader_dl_log'       => [
+            'log_sn' => "int(10) unsigned NOT NULL AUTO_INCREMENT",
+            'cfsn'   => "int(10) unsigned NOT NULL DEFAULT '0'",
+        ],
+        'tad_uploader_files_center' => [
+            'files_sn' => "int(10) unsigned NOT NULL AUTO_INCREMENT",
+            'col_sn'   => "int(10) unsigned NOT NULL DEFAULT '0'",
+        ],
+    ];
+
+    //列出仍為 smallint 的欄位：[資料表 => [欄位, ...]]
+    private static function get_smallint_cols()
+    {
+        global $xoopsDB;
+        $todo = [];
+        foreach (self::$int_cols as $table => $cols) {
+            foreach (array_keys($cols) as $col) {
+                $sql    = 'SHOW COLUMNS FROM `' . $xoopsDB->prefix($table) . "` LIKE '{$col}'";
+                $result = $xoopsDB->queryF($sql);
+                if (!$result) {
+                    continue;
+                }
+                $row = $xoopsDB->fetchArray($result);
+                if (!empty($row['Type']) && 0 === stripos((string) $row['Type'], 'smallint')) {
+                    $todo[$table][] = $col;
+                }
+            }
+        }
+
+        return $todo;
+    }
+
+    public static function chk_int_cols()
+    {
+        return !empty(self::get_smallint_cols());
+    }
+
+    public static function go_int_cols()
+    {
+        global $xoopsDB;
+        foreach (self::get_smallint_cols() as $table => $cols) {
+            $modify = [];
+            foreach ($cols as $col) {
+                $modify[] = "MODIFY `{$col}` " . self::$int_cols[$table][$col];
+            }
+            $sql = 'ALTER TABLE `' . $xoopsDB->prefix($table) . '` ' . implode(', ', $modify);
+            $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+        }
+
+        return true;
+    }
+
+    //files_center 以 (col_name, col_sn) 查詢，補索引避免每個檔案都全表掃描
+    public static function chk_fc_index()
+    {
+        global $xoopsDB;
+        $sql    = 'SHOW INDEX FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . "` WHERE `Key_name` = 'col_name_sn'";
+        $result = $xoopsDB->queryF($sql);
+        if (!$result) {
+            return false;
+        }
+
+        return empty($xoopsDB->fetchArray($result));
+    }
+
+    public static function go_fc_index()
+    {
+        global $xoopsDB;
+        //col_name 為 varchar(255)，MyISAM 索引上限 1000 bytes，故只取前綴
+        $sql = 'ALTER TABLE `' . $xoopsDB->prefix('tad_uploader_files_center') . '` ADD INDEX `col_name_sn` (`col_name`(50), `col_sn`)';
+        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+
+        return true;
+    }
 }
