@@ -595,8 +595,8 @@ function add_dl_log($cfsn = '', $uid = '')
             $myip = $xff;
         }
     }
-    // ponytail: from_ip 為 varchar(15)，IPv6 會被截斷；要完整記錄需改欄位為 varchar(45)（含升級腳本）
-    $myip = substr($myip, 0, 15);
+    // ponytail: XFF 只驗格式、不驗來源，可被偽造；放在反向代理後再加信任清單
+    $myip = substr($myip, 0, 45);
 
     $now = date('Y-m-d H:i:s');
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_uploader_dl_log') . '` (`uid`, `dl_time`, `from_ip`, `cfsn`) VALUES (?, ?, ?, ?)';

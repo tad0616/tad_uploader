@@ -34,7 +34,7 @@ CREATE TABLE `tad_uploader_dl_log` (
   `log_sn` smallint(5) unsigned NOT NULL auto_increment,
   `uid` mediumint(8) unsigned NOT NULL default '0',
   `dl_time` datetime NOT NULL,
-  `from_ip` varchar(15) NOT NULL default '',
+  `from_ip` varchar(45) NOT NULL default '',
   `cfsn` smallint(5) unsigned NOT NULL default '0',
   PRIMARY KEY  (`log_sn`)
 ) ENGINE=MyISAM ;
