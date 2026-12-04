@@ -1,3 +1,18 @@
+Tad Uploader 5.2 (Released 2026-12-04)
+==================================================================
+1. Fixed downloads failing when the file name contains & + # % and similar characters
+2. Fetching the size of an external link no longer connects to internal network addresses
+3. Raised the limits of table IDs and counters, and sped up the file list query
+4. Fixed PHP 8 undefined variable warnings and Smarty 5 compatibility
+5. Fixed the original file being lost when a replacement file was rejected while editing
+6. A folder is no longer partially deleted: if it contains subfolders created by other users, nothing is deleted
+7. Disabled folders can no longer be browsed or downloaded, and are excluded from blocks and search
+8. The file list now uses Bootstrap Table, supporting jQuery 4 and a card view on mobile
+9. Templates rewritten with Bootstrap 5 markup
+10. Folders that still contain files (including subfolders) cannot be deleted
+11. Download logs now record full IPv6 addresses
+12. Improved accessibility (WCAG 2.1 AA); drag-and-drop sorting can be done with the keyboard
+
 Tad Uploader 5.1 (Released 2025-10-30)
 ==================================================================
 1. Fixed issue where newly created folders did not inherit parent folder permissions
