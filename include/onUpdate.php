@@ -40,6 +40,10 @@ function xoops_module_update_tad_uploader()
         Update::go_update7();
     }
 
+    if (Update::chk_from_ip()) {
+        Update::go_from_ip();
+    }
+
     Update::chk_tad_uploader_block();
     Utility::mk_dir(XOOPS_ROOT_PATH . '/uploads/tad_uploader_batch');
 

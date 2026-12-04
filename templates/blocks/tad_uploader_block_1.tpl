@@ -8,6 +8,6 @@
     </ol>
 
     <div style="text-align:right;">
-        <a href="<{$xoops_url}>/modules/tad_uploader" class="label">more...</a>
+        <a href="<{$xoops_url}>/modules/tad_uploader" class="btn btn-sm btn-outline-secondary"><{$smarty.const._MB_TADUP_MORE}></a>
     </div>
 <{/if}>

@@ -2,7 +2,7 @@
     <{$token_form|default:''}>
     <div class="alert alert-warning" style="margin: 10px auto;">
         <div class="form-group row mb-3">
-            <label class="col-sm-2 col-form-label text-sm-right text-sm-end control-label">
+            <label for="this_folder" class="col-sm-2 col-form-label text-sm-right text-sm-end control-label">
                 <{$smarty.const._MD_TADUP_FOLDER}>
             </label>
             <div class="col-sm-4">
@@ -18,15 +18,15 @@
                 </select>
             </div>
             <div class="col-sm-4" id="new_cat_title_input" style="display: none;">
-                <input type="text" name="new_cat_title" class="form-control" value="<{$cat_title|default:''|escape}>">
+                <input type="text" name="new_cat_title" class="form-control" aria-label="<{$smarty.const._MD_TADUP_FOLDER_RENAME}>" value="<{$cat_title|default:''|escape}>">
             </div>
             <div class="col-sm-4" id="add_cat_title_input" style="display: none;">
                 <input type="hidden" name="add_to_cat" value="<{$cat_sn|default:0}>">
-                <input type="text" name="add_cat_title" class="form-control" placeholder="<{$smarty.const._MD_TADUP_NEW_FOLDER}>">
+                <input type="text" name="add_cat_title" class="form-control" aria-label="<{$smarty.const._MD_TADUP_NEW_FOLDER}>" placeholder="<{$smarty.const._MD_TADUP_NEW_FOLDER}>">
             </div>
             <{if $move_option|default:false}>
                 <div class="col-sm-4" id="new_of_cat_sn_select" style="display: none;">
-                    <select name='new_of_cat_sn' class="form-control form-select">
+                    <select name='new_of_cat_sn' class="form-control form-select" aria-label="<{$smarty.const._MD_TADUP_FOLDER_MOVE}>">
                         <option value=0><{$smarty.const._MD_TADUP_ROOT}></option>
                         <{$move_option|default:''}>
                     </select>

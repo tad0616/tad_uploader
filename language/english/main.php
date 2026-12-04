@@ -84,3 +84,9 @@ define('_MD_TADUP_INDEX', 'All Files');
 
 define('_MD_TADUP_ICON', 'Icons');
 define('_MD_TADUP_LIST', 'listings');
+
+define('_MD_TADUP_FILE_LIST', 'File List');
+define('_MD_TADUP_SELECT_ALL', 'Select all');
+define('_MD_TADUP_SELECT_FILE', 'Select');
+define('_MD_TADUP_FILE_WHERE', 'File source');
+define('_MD_TADUP_SORT_KEY_HINT', 'Drag to reorder; with a keyboard, focus an item and press Alt+Up or Alt+Down to move it.');

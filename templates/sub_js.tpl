@@ -69,6 +69,18 @@
         }
         });
 
+        //***鍵盤排序：焦點在某列內時 Alt+↑／↓ 移動該列，存檔與拖曳共用 update***
+        $("#dir_sort, #sort").on("keydown", function(e) {
+            if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+            var $row = $(e.target).closest($(this).children());
+            var $to = e.key === "ArrowUp" ? $row.prev() : $row.next();
+            if (!$row.length || !$to.length) return;
+            e.preventDefault();
+            e.key === "ArrowUp" ? $row.insertBefore($to) : $row.insertAfter($to);
+            e.target.focus();
+            $(this).sortable("option", "update").call(this);
+        });
+
         $("#clickAll").click(function() {
             if($("#clickAll").prop("checked")){
                 $(".u<{$cat_sn|default:''}>").each(function() {

@@ -109,6 +109,7 @@ switch ($op) {
 
 /*-----------秀出結果區--------------*/
 $xoopsTpl->assign('now_op', $op);
+$xoopsTpl->assign('tad_upload_adm', !empty($_SESSION['tad_upload_adm']));
 Utility::token_form();
 $xoopsTpl->assign('xoops_token', $GLOBALS['xoopsSecurity']->createToken());
 $xoopsTpl->assign('toolbar', Utility::toolbar_bootstrap($interface_menu, false, $interface_icon));

@@ -111,7 +111,7 @@ class Update
         `log_sn` smallint(5) unsigned NOT NULL auto_increment,
         `uid` smallint(5) unsigned NOT NULL,
         `dl_time` datetime NOT NULL,
-        `from_ip` varchar(15) NOT NULL,
+        `from_ip` varchar(45) NOT NULL,
         `cfsn` smallint(5) unsigned NOT NULL,
         PRIMARY KEY  (`log_sn`)
         )';
@@ -299,8 +299,8 @@ class Update
 
             if (file_exists($from)) {
                 if (rename($from, $to)) {
-                    $sql2 = 'insert into ' . $xoopsDB->prefix('tad_uploader_files_center') . " (`col_name`, `col_sn`, `sort`, `kind`, `file_name`, `file_type`, `file_size`, `description`, `counter`, `original_filename` , `hash_filename` , `sub_dir`) values('cfsn' ,'{$cfsn}' ,'1' ,'{$kind}' ,'{$safe_file_name}' ,'{$cf_type}' ,'{$cf_size}' ,'{$cf_desc}' ,'{$cf_count}' ,'{$cf_name}' ,'{$new_file_name}.{$ext}' ,'/user_{$uid}')";
-                    $xoopsDB->queryF($sql2) or Utility::web_error($sql2);
+                    $sql2 = 'insert into ' . $xoopsDB->prefix('tad_uploader_files_center') . " (`col_name`, `col_sn`, `sort`, `kind`, `file_name`, `file_type`, `file_size`, `description`, `counter`, `original_filename` , `hash_filename` , `sub_dir`) values('cfsn', ?, '1', ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    Utility::query($sql2, 'isssisisss', [(int) $cfsn, $kind, $safe_file_name, $cf_type, (int) $cf_size, $cf_desc, (int) $cf_count, $cf_name, "{$new_file_name}.{$ext}", "/user_{$uid}"]) or Utility::web_error($sql2);
                     $fp = fopen($readme, 'wb');
                     if (is_resource($fp)) {
                         fwrite($fp, $cf_name);
@@ -332,6 +332,25 @@ class Update
     {
         global $xoopsDB;
         $sql = 'ALTER TABLE ' . $xoopsDB->prefix('tad_uploader_file') . " CHANGE `cf_size` `cf_size` bigint unsigned NOT NULL DEFAULT '0'";
+        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+
+        return true;
+    }
+
+    //from_ip 加寬為 varchar(45)，可完整記錄 IPv6
+    public static function chk_from_ip()
+    {
+        global $xoopsDB;
+        $sql = 'SHOW Fields FROM ' . $xoopsDB->prefix('tad_uploader_dl_log') . " where `Field`='from_ip' and `Type`='varchar(15)'";
+        $result = $xoopsDB->queryF($sql) or Utility::web_error($sql, __FILE__, __LINE__);
+
+        return (bool) $xoopsDB->fetchRow($result);
+    }
+
+    public static function go_from_ip()
+    {
+        global $xoopsDB;
+        $sql = 'ALTER TABLE ' . $xoopsDB->prefix('tad_uploader_dl_log') . " CHANGE `from_ip` `from_ip` varchar(45) NOT NULL DEFAULT ''";
         $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
 
         return true;

@@ -83,3 +83,9 @@ define('_MD_TADUP_INDEX', '所有檔案');
 
 define('_MD_TADUP_ICON', '圖示');
 define('_MD_TADUP_LIST', '列表');
+
+define('_MD_TADUP_FILE_LIST', '檔案列表');
+define('_MD_TADUP_SELECT_ALL', '全選');
+define('_MD_TADUP_SELECT_FILE', '選取');
+define('_MD_TADUP_FILE_WHERE', '檔案來源');
+define('_MD_TADUP_SORT_KEY_HINT', '可拖曳排序；使用鍵盤時，將焦點移到該列後按 Alt+↑ 或 Alt+↓ 調整順序。');
