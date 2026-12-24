@@ -1,6 +1,8 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\EasyResponsiveTabs;
+use XoopsModules\Tadtools\TadFiles;
+use XoopsModules\Tadtools\TadFiles\TadFilesException;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_uploader\Tools;
 
@@ -68,7 +70,7 @@ require_once XOOPS_ROOT_PATH . '/footer.php';
 
 function uploads_tabs($cat_sn = '', $cfsn = '')
 {
-    global $xoopsTpl, $TadUpFiles;
+    global $xoopsTpl;
     require_once XOOPS_ROOT_PATH . '/class/xoopsformloader.php';
 
     //抓取預設值
@@ -93,7 +95,7 @@ function uploads_tabs($cat_sn = '', $cfsn = '')
 
     $op = (empty($cfsn)) ? 'insert_tad_uploader' : 'update_tad_uploader';
 
-    $upform = $TadUpFiles->upform(true, 'upfile', null, false);
+    $upform = Tools::tad_files()->item('cfsn', $cfsn)->form('upfile', edit: 'none');
     $xoopsTpl->assign('upform', $upform);
 
     $xoopsTpl->assign('cate_select', $cate_select);
@@ -109,7 +111,7 @@ function uploads_tabs($cat_sn = '', $cfsn = '')
 //更新資料到tad_uploader中
 function update_tad_uploader($cfsn = '')
 {
-    global $xoopsDB, $xoopsUser, $TadUpFiles;
+    global $xoopsDB;
 
     //只能改自己有權限的檔案
     $file = get_file((int) $cfsn);
@@ -139,28 +141,30 @@ function update_tad_uploader($cfsn = '')
         $uptime = '';
     }
 
-    if (!empty($_FILES['upfile']['name'][0])) {
-        //先記下舊檔，等新檔上傳成功才刪除；新檔被 TadUpFiles 拒收時會 redirect 結束，舊檔與紀錄都保留（MC-023）
-        $old_files_sns = get_files_sns_by_cfsn($cfsn);
-        $TadUpFiles->set_dir('subdir', "/user_{$uid}");
-        $TadUpFiles->set_col('cfsn', $cfsn);
+    $tad_files    = Tools::tad_files($uid)->item('cfsn', $cfsn);
+    $upload_files = TadFiles::uploadedFiles('upfile');
+    if (!empty($upload_files)) {
+        //先記下舊檔，等新檔上傳成功才刪除；新檔被拒收時，舊檔與紀錄都保留（MC-023）
+        $old_files     = $tad_files->files();
+        $upload_errors = [];
 
-        foreach ($_FILES['upfile']['name'] as $i => $name) {
-            $new_files_sn = $TadUpFiles->upload_one_file($name, $_FILES['upfile']['tmp_name'][$i], $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], null, null, '', $cf_desc, true, true);
-            if (empty($new_files_sn)) {
+        foreach ($upload_files as $upload_file) {
+            try {
+                $tad_files->store($upload_file, maxWidth: 1280, thumbWidth: 120, description: $cf_desc);
+            } catch (TadFilesException $e) {
+                $upload_errors[] = $e->getMessage();
                 continue;
             }
 
             $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_name`=?, `cf_desc`=?, `cf_type`=?, `cf_size`=?, `file_url`=\'\' ' . $uptime . ' WHERE `cfsn`=?';
-            Utility::query($sql, 'isssii', [$cat_sn, $name, $cf_desc, $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
+            Utility::query($sql, 'isssii', [$cat_sn, $upload_file['name'], $cf_desc, $upload_file['type'], $upload_file['size'], $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-            //新檔已寫入，才刪除舊檔（實體檔與 files_center 紀錄）
-            foreach ($old_files_sns as $old_files_sn) {
-                del_tad_uploader_physical($cfsn, $old_files_sn);
-                $TadUpFiles->del_files($old_files_sn, '', true); //權限已由 chk_file_power() 把關
-            }
-            $old_files_sns = [];
-        }    } elseif (!empty($file_url)) {
+            //新檔已寫入，才刪除舊檔；權限已由 chk_file_power() 把關
+            $tad_files->delete(array_keys($old_files), force: true);
+            $old_files = [];
+        }
+        show_upload_errors($upload_errors, $cat_sn);
+    } elseif (!empty($file_url)) {
         $size = remote_file_size($file_url);
         $sql = 'UPDATE `' . $xoopsDB->prefix('tad_uploader_file') . '` SET `cat_sn`=?, `cf_name`=?, `cf_desc`=?, `cf_size`=? ' . $uptime . ', `file_url`=? WHERE `cfsn`=?';
         Utility::query($sql, 'issisi', [$cat_sn, Utility::get_basename($file_url), $cf_desc, $size, $file_url, $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -175,7 +179,7 @@ function update_tad_uploader($cfsn = '')
 //批次匯入
 function tad_uploader_batch_import()
 {
-    global $xoopsDB, $xoopsUser, $TadUpFiles;
+    global $xoopsDB, $xoopsUser;
 
     //new_cat_sn 是新資料夾「名稱」，不是編號
     $new_cat_title = Request::getString('new_cat_sn');
@@ -191,7 +195,9 @@ function tad_uploader_batch_import()
     $batch_dir = realpath(Utility::auto_charset(_TAD_UPLOADER_BATCH_DIR, 'os'));
 
     set_time_limit(0);
-    $cf_descs = Request::getArray('cf_desc', [], 'POST');
+    $tad_files     = Tools::tad_files($uid);
+    $upload_errors = [];
+    $cf_descs      = Request::getArray('cf_desc', [], 'POST');
     foreach (Request::getArray('files', [], 'POST') as $filename => $file_path) {
         //只接受批次目錄下的單層檔名，阻擋 ../ 等路徑穿越
         //不用 basename()：它受 locale 影響，可能截掉中文檔名開頭
@@ -199,7 +205,7 @@ function tad_uploader_batch_import()
         if ('' === $file_path || '.' === $file_path || '..' === $file_path || strpbrk($file_path, "/\\\0") !== false) {
             continue;
         }
-        //TadUpFiles::import_one_file() 不檢查副檔名，比照 upload_one_file() 預設白名單，擋掉 .php 等可執行檔
+        //比照上傳的預設白名單，擋掉 .php 等可執行檔
         $ext = strtolower((string) pathinfo($file_path, PATHINFO_EXTENSION));
         if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'zip', 'rar', '7z', 'mp3', 'wav', 'mp4', 'm4v', 'mov', 'avi', 'webm'], true)) {
             continue;
@@ -228,12 +234,18 @@ function tad_uploader_batch_import()
 
         //複製匯入單一檔案：第二參數是「新檔名」（存入 original_filename），不可傳伺服器路徑
         cleanup_if_no_file($cfsn);
-        $TadUpFiles->set_dir('subdir', "/user_{$uid}");
-        $TadUpFiles->set_col('cfsn', $cfsn);
-        $TadUpFiles->import_one_file($file_src, $file_path, null, null, null, $cf_desc, true, true);
+        try {
+            $tad_files->item('cfsn', $cfsn)->import($file_src, $file_path, description: '' !== $cf_desc ? $cf_desc : null);
+        } catch (TadFilesException $e) {
+            $upload_errors[] = $e->getMessage();
+            continue;
+        }
 
         unlink($file_src);
     }
+
+    //有檔案匯入失敗時保留批次目錄，修正後可再次匯入
+    show_upload_errors($upload_errors, $cat_sn);
 
     //刪除其他多餘檔案
     Utility::rrmdir(_TAD_UPLOADER_BATCH_DIR);

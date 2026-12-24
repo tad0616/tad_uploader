@@ -2,6 +2,7 @@
 
 namespace XoopsModules\Tad_uploader;
 
+use XoopsModules\Tadtools\TadFiles;
 use XoopsModules\Tadtools\Utility;
 
 /**
@@ -9,6 +10,15 @@ use XoopsModules\Tadtools\Utility;
  */
 class Tools
 {
+    //附件工具：檔案存放在上傳者的目錄，並加密檔名；tadtools 版本不足時提示升級
+    public static function tad_files($uid = 0)
+    {
+        if (!class_exists(TadFiles::class)) {
+            redirect_header(XOOPS_URL . '/', 5, _MD_TADUP_NEED_TADTOOLS);
+        }
+
+        return TadFiles::module('tad_uploader', '/user_' . (int) $uid, hashed: true);
+    }
 
     //檢查有無權限
     public static function check_up_power($kind = 'catalog', $cat_sn = '')

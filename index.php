@@ -121,7 +121,7 @@ require_once XOOPS_ROOT_PATH . '/footer.php';
 //列出所有資料
 function list_all_data($the_cat_sn = 0)
 {
-    global $xoopsDB, $xoopsModuleConfig, $xoopsTpl, $TadUpFiles, $interface_menu;
+    global $xoopsDB, $xoopsModuleConfig, $xoopsTpl, $interface_menu;
 
     $path = '';
 
@@ -172,7 +172,7 @@ function list_all_data($the_cat_sn = 0)
         $disbale[]   = $the_cat_sn;
         $move_option = get_cata_select($disbale);
         $menu_option = get_tad_uploader_cate_option(0, 0, $the_cat_sn, 1, false);
-        $upform      = $TadUpFiles->upform(true, 'upfile', null, false);
+        $upform      = Tools::tad_files()->item('cfsn', '')->form('upfile', edit: 'none');
     }
 
     //響應式表格（窄螢幕改卡片檢視）；只載入核心與 mobile 擴充，不用 sticky／fixed 以免複製表頭
@@ -292,7 +292,7 @@ function get_files_list($the_cat_sn = '', $check_up_power = '')
         $all[$i]['fname']    = ('img' === $ff['kind']) ? '' : $fname;
         $all[$i]['cfsn']     = $cfsn;
         $all[$i]['cf_name']  = $cf_name;
-        //下載比對的是 files_center.original_filename；TadUpFiles::add_file_counter() 會解碼兩次，故雙重編碼（同 TadUpFiles 寫法）
+        //下載比對的是 files_center.original_filename；沿用雙重編碼，舊連結與新連結格式一致
         $dl_name             = '' !== (string) ($ff['original_filename'] ?? '') ? (string) $ff['original_filename'] : (string) $cf_name;
         $all[$i]['fn']       = rawurlencode(rawurlencode($dl_name));
         $all[$i]['up_date']  = $up_date;

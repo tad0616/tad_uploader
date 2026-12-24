@@ -43,7 +43,7 @@ function tad_uploader_b_show_1($options)
         $link[$i]['cfsn']    = $cfsn;
         $link[$i]['cat_sn']  = $cat_sn;
         $link[$i]['cf_name'] = $cf_name;
-        //TadUpFiles::add_file_counter() 會解碼兩次，故雙重編碼
+        //沿用雙重編碼，與模組頁面的下載連結格式一致
         $link[$i]['fn']      = rawurlencode(rawurlencode((string) $cf_name));
         $i++;
     }

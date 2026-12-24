@@ -91,3 +91,4 @@ define('_MD_TADUP_FILE_WHERE', '檔案來源');
 define('_MD_TADUP_SORT_KEY_HINT', '可拖曳排序；使用鍵盤時，將焦點移到該列後按 Alt+↑ 或 Alt+↓ 調整順序。');
 define('_MD_TADUP_FOLDER_LIST', '資料夾列表');
 define('_MD_TADUP_CANT_DELETE_OTHERS', '此資料夾（含子資料夾）中有其他人建立的資料夾，無法刪除。');
+define('_MD_TADUP_NEED_TADTOOLS', '此功能需要 TadTools 4.1.3 以上版本，請先升級 TadTools 模組。');

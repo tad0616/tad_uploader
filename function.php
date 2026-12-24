@@ -1,9 +1,10 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
-use XoopsModules\Tadtools\TadUpFiles;
+use XoopsModules\Tadtools\TadFiles;
+use XoopsModules\Tadtools\TadFiles\TadFilesException;
 use XoopsModules\Tadtools\Utility;
-if (!class_exists('XoopsModules\Tadtools\TadUpFiles') or !class_exists('XoopsModules\Tadtools\Utility')) {
+if (!class_exists('XoopsModules\Tadtools\Utility')) {
     require XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
 }
 
@@ -11,8 +12,6 @@ use XoopsModules\Tad_uploader\Tools;
 if (!class_exists('XoopsModules\Tad_uploader\Tools')) {
     require XOOPS_ROOT_PATH . '/modules/tad_uploader/preloads/autoloader.php';
 }
-
-$TadUpFiles = new TadUpFiles('tad_uploader');
 
 $uid_dir = 0;
 if ($xoopsUser) {
@@ -38,7 +37,7 @@ function chk_post_token()
 //新增資料到tad_uploader中
 function add_tad_uploader_file()
 {
-    global $xoopsDB, $xoopsUser, $TadUpFiles;
+    global $xoopsDB, $xoopsUser;
 
     $file_url      = chk_file_url(Request::getText('file_url', '', 'POST'));
     $creat_new_cat = Request::getText('creat_new_cat', '', 'POST');
@@ -52,11 +51,13 @@ function add_tad_uploader_file()
         chk_cat_up_power($cat_sn);
     }
 
-    if (empty($_FILES['upfile']['name'][0]) and empty($file_url)) {
+    $uid          = $xoopsUser->uid();
+    $tad_files    = Tools::tad_files($uid);
+    $upload_files = TadFiles::uploadedFiles('upfile');
+    if (empty($upload_files) and empty($file_url)) {
         return $cat_sn;
     }
 
-    $uid     = $xoopsUser->uid();
     $cf_sort = 1;
 
     $post_desc = Request::getText('cf_desc', '', 'POST');
@@ -75,30 +76,41 @@ function add_tad_uploader_file()
         $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_uploader_file') . '` (`cat_sn`,`uid`,`cf_name`,`cf_desc`,`cf_type`,`cf_size`,`up_date`,`file_url`,`cf_sort`) VALUES (?,?,?,?,?,?,?,?,?)';
         Utility::query($sql, 'iisssissi', [$cat_sn, $uid, $name, $cf_desc, '', $size, $now, $file_url, $cf_sort]) or Utility::web_error($sql, __FILE__, __LINE__);
     } else {
-        // die(var_export($_FILES));
-        foreach ($_FILES['upfile']['name'] as $i => $name) {
+        $upload_errors = [];
+        foreach ($upload_files as $upload_file) {
+            $name = $upload_file['name'];
             if (empty($post_desc)) {
                 $cf_desc = $name;
             }
 
             $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_uploader_file') . '` (`cat_sn`, `uid`, `cf_name`, `cf_desc`, `cf_type`, `cf_size`, `up_date`, `cf_sort`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
-            Utility::query($sql, 'iisssisi', [$cat_sn, $uid, $name, $cf_desc, $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], $now, $cf_sort]) or Utility::web_error($sql, __FILE__, __LINE__);
+            Utility::query($sql, 'iisssisi', [$cat_sn, $uid, $name, $cf_desc, $upload_file['type'], $upload_file['size'], $now, $cf_sort]) or Utility::web_error($sql, __FILE__, __LINE__);
 
             //取得最後新增資料的流水編號
             $cfsn = $xoopsDB->getInsertId();
 
             cleanup_if_no_file($cfsn);
-            $TadUpFiles->set_dir('subdir', "/user_{$uid}");
-            $TadUpFiles->set_col('cfsn', $cfsn);
-            $TadUpFiles->upload_one_file($name, $_FILES['upfile']['tmp_name'][$i], $_FILES['upfile']['type'][$i], $_FILES['upfile']['size'][$i], null, null, '', $cf_desc, true, true);
+            try {
+                $tad_files->item('cfsn', $cfsn)->store($upload_file, maxWidth: 1280, thumbWidth: 120, description: $cf_desc);
+            } catch (TadFilesException $e) {
+                $upload_errors[] = $e->getMessage();
+            }
         }
+        show_upload_errors($upload_errors, $cat_sn);
     }
 
     return $cat_sn;
 }
 
-//上傳被 TadUpFiles 拒絕時會 redirect_header() 直接結束，無法事後處理；
-//故先登記收尾：請求結束時該筆若沒有實體檔紀錄，就刪除，避免留下孤兒資料
+//有檔案未通過檢查時顯示原因；其他檔案都已儲存
+function show_upload_errors($errors, $cat_sn)
+{
+    if (!empty($errors)) {
+        redirect_header("index.php?of_cat_sn={$cat_sn}", 5, implode('<br>', array_map('htmlspecialchars', $errors)));
+    }
+}
+
+//先登記收尾：請求結束時該筆若沒有實體檔紀錄（檔案被拒收、記憶體不足等），就刪除，避免留下孤兒資料
 function cleanup_if_no_file($cfsn)
 {
     register_shutdown_function(static function () use ($cfsn) {
@@ -485,7 +497,6 @@ function get_file($cfsn = '')
 //刪除檔案
 function delfile($select_files, $of_cat_sn = '')
 {
-    global $xoopsDB, $TadUpFiles;
     if (empty($select_files)) {
         redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_SELECTED_FILE);
     }
@@ -521,14 +532,12 @@ function chk_cat_up_power($cat_sn)
 //刪除一個檔案
 function del_file($cfsn = '', $del_sql = true, $of_cat_sn = '')
 {
-    global $xoopsDB, $TadUpFiles, $xoopsUser;
+    global $xoopsDB, $xoopsUser;
     if (empty($cfsn)) {
         return;
     }
 
-    if ($xoopsUser) {
-        $uid = $xoopsUser->uid();
-    } else {
+    if (!$xoopsUser) {
         redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_NO_LOGIN);
     }
 
@@ -543,66 +552,14 @@ function del_file($cfsn = '', $del_sql = true, $of_cat_sn = '')
         $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_uploader_file') . '` WHERE `cfsn`=?';
         Utility::query($sql, 'i', [$cfsn]) or redirect_header($_SERVER['PHP_SELF'], 3, _MD_TADUP_DB_ERROR7);
     }
-    del_tad_uploader_physical($cfsn);
-    $TadUpFiles->set_dir('subdir', "/user_{$file['uid']}");
-    $TadUpFiles->set_col('cfsn', $cfsn); //若要整個刪除
-    //權限已由 chk_file_power() 把關；del_files() 自己比對 files_center.uid／isAdmin，不一致時會留下孤兒紀錄
-    $TadUpFiles->del_files('', '', true);
-}
-
-//刪除某 cfsn 的實體檔（含縮圖、_info.txt）；須在 del_files() 刪除 files_center 紀錄之前呼叫
-//TadUpFiles::del_files() 以 sub_dir 取代 /image、/file 組路徑，且 hash 圖檔只刪縮圖，實體檔會殘留
-function del_tad_uploader_physical($cfsn, $files_sn = 0)
-{
-    global $xoopsDB;
-    $sql    = 'SELECT `kind`, `file_name`, `hash_filename`, `sub_dir` FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . "` WHERE `col_name`='cfsn' AND `col_sn`=?";
-    $types  = 'i';
-    $params = [(int) $cfsn];
-    //只刪指定的一筆（替換檔案時保留新上傳的那筆）
-    if (!empty($files_sn)) {
-        $sql .= ' AND `files_sn`=?';
-        $types .= 'i';
-        $params[] = (int) $files_sn;
-    }
-    $result = Utility::query($sql, $types, $params) or Utility::web_error($sql, __FILE__, __LINE__);
-    while (list($kind, $file_name, $hash_filename, $sub_dir) = $xoopsDB->fetchRow($result)) {
-        $name = '' !== (string) $hash_filename ? (string) $hash_filename : (string) $file_name;
-        //路徑來自資料庫，仍防範 ../ 等跳出上傳目錄
-        if ('' === $name || strpbrk($name . $sub_dir, "\\\0") !== false || false !== strpos($name, '/') || false !== strpos($sub_dir, '..')) {
-            continue;
-        }
-        $base  = XOOPS_ROOT_PATH . "/uploads/tad_uploader{$sub_dir}";
-        $dir   = 'img' === $kind ? "{$base}/image" : "{$base}/file";
-        $paths = ["{$dir}/{$name}", $dir . '/' . pathinfo($name, PATHINFO_FILENAME) . '_info.txt'];
-        if ('img' === $kind) {
-            $paths[] = "{$base}/image/.thumbs/{$name}";
-        }
-        foreach ($paths as $path) {
-            if (is_file($path)) {
-                unlink($path);
-            }
-        }
-    }
-}
-
-//取得某 cfsn 目前所有的 files_center 編號
-function get_files_sns_by_cfsn($cfsn)
-{
-    global $xoopsDB;
-    $sql    = 'SELECT `files_sn` FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . "` WHERE `col_name`='cfsn' AND `col_sn`=?";
-    $result = Utility::query($sql, 'i', [(int) $cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-    $sns    = [];
-    while (list($files_sn) = $xoopsDB->fetchRow($result)) {
-        $sns[] = (int) $files_sn;
-    }
-
-    return $sns;
+    //權限已由 chk_file_power() 把關，略過附件本身的上傳者檢查
+    Tools::tad_files($file['uid'])->item('cfsn', $cfsn)->deleteAll(force: true);
 }
 
 //下載檔案
 function dlfile($cfsn = '', $name = '')
 {
-    global $xoopsUser, $xoopsDB, $TadUpFiles;
+    global $xoopsUser;
     if (empty($cfsn)) {
         return;
     }
@@ -626,21 +583,9 @@ function dlfile($cfsn = '', $name = '')
         header("location: {$cf['file_url']}");
         exit;
     } else {
-        $sql    = 'SELECT `uid`, `cf_type` FROM `' . $xoopsDB->prefix('tad_uploader_file') . '` WHERE `cfsn` = ?';
-        $result = Utility::query($sql, 'i', [$cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-
-        list($uid, $cf_type) = $xoopsDB->fetchRow($result);
-        $TadUpFiles->set_dir('subdir', "/user_{$uid}");
-
-        $sql    = 'SELECT `files_sn`,`kind` FROM `' . $xoopsDB->prefix('tad_uploader_files_center') . '` WHERE `col_name`="cfsn" AND `col_sn`=?';
-        $result = Utility::query($sql, 'i', [$cfsn]) or Utility::web_error($sql, __FILE__, __LINE__);
-
-        list($files_sn, $kind) = $xoopsDB->fetchRow($result);
-
-        $force_arr = ['application/pdf', 'audio/mp3', 'video/mp4'];
-        $force     = ($kind == 'img' or in_array($cf_type, $force_arr)) ? true : false;
-        $TadUpFiles->add_file_counter($files_sn, true, $force, '', [], [], '', $name);
-        // add_file_counter($files_sn = '', $hash = false, $force = false, $path = '', $can_groupid = [], $can_uid = [], $prefix = '', $fn = '')
+        $tad_files = Tools::tad_files($cf['uid']);
+        $file      = $tad_files->item('cfsn', $cfsn)->first(null, false);
+        $tad_files->downloadOrRedirect($file->id ?? 0, force: true, fn: $name);
     }
 }
 
