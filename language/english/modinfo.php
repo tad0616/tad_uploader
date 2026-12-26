@@ -19,6 +19,9 @@ define('_MI_SHOW_MODE_DESC', 'Select Icon or List as default display mode.');
 define('_MI_SHOW_MODE_MORE', 'List');
 define('_MI_SHOW_MODE_ICON', 'Icon');
 
+define('_MI_TADUP_ALLOW_EXTS', 'File types allowed for upload');
+define('_MI_TADUP_ALLOW_EXTS_DESC', 'Enter file extensions separated by semicolons; for example, add exe;msi to publish software. Leave blank to use the default list. Once executables such as exe are allowed, everyone with upload permission can upload them, so check the upload permissions first. Types that can run on the server, such as php, are never allowed even if listed.');
+
 define('_MI_TADUPLOADER_DIRNAME', basename(dirname(dirname(__DIR__))));
 define('_MI_TADUPLOADER_HELP_HEADER', __DIR__ . '/help/helpheader.tpl');
 define('_MI_TADUPLOADER_BACK_2_ADMIN', 'Back to Administration of ');

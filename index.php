@@ -172,7 +172,7 @@ function list_all_data($the_cat_sn = 0)
         $disbale[]   = $the_cat_sn;
         $move_option = get_cata_select($disbale);
         $menu_option = get_tad_uploader_cate_option(0, 0, $the_cat_sn, 1, false);
-        $upform      = Tools::tad_files()->item('cfsn', '')->form('upfile', edit: 'none');
+        $upform      = Tools::tad_files()->item('cfsn', '')->form('upfile', edit: 'none', accept: Tools::accept_exts());
     }
 
     //響應式表格（窄螢幕改卡片檢視）；只載入核心與 mobile 擴充，不用 sticky／fixed 以免複製表頭

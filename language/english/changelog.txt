@@ -4,6 +4,8 @@ Tad Uploader 5.3 (Released 2026-12-24)
 2. When uploading several files at once, files that break the rules no longer stop the others from being uploaded, and the message tells which file has a problem
 3. Plain text files are now downloaded directly instead of being opened in the browser
 4. Minimum requirements are now PHP 8.3 and XOOPS 2.5.11
+5. Added a "File types allowed for upload" preference, so administrators can allow files such as exe
+6. Fixed batch import deleting files of disallowed types without any message
 
 Tad Uploader 5.2 (Released 2026-12-04)
 ==================================================================

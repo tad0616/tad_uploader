@@ -95,7 +95,7 @@ function uploads_tabs($cat_sn = '', $cfsn = '')
 
     $op = (empty($cfsn)) ? 'insert_tad_uploader' : 'update_tad_uploader';
 
-    $upform = Tools::tad_files()->item('cfsn', $cfsn)->form('upfile', edit: 'none');
+    $upform = Tools::tad_files()->item('cfsn', $cfsn)->form('upfile', edit: 'none', accept: Tools::accept_exts());
     $xoopsTpl->assign('upform', $upform);
 
     $xoopsTpl->assign('cate_select', $cate_select);
@@ -150,7 +150,7 @@ function update_tad_uploader($cfsn = '')
 
         foreach ($upload_files as $upload_file) {
             try {
-                $tad_files->store($upload_file, maxWidth: 1280, thumbWidth: 120, description: $cf_desc);
+                $tad_files->store($upload_file, ...Tools::upload_rules($upload_file['name']), maxWidth: 1280, thumbWidth: 120, description: $cf_desc);
             } catch (TadFilesException $e) {
                 $upload_errors[] = $e->getMessage();
                 continue;
@@ -197,6 +197,7 @@ function tad_uploader_batch_import()
     set_time_limit(0);
     $tad_files     = Tools::tad_files($uid);
     $upload_errors = [];
+    $allow_exts    = Tools::allow_exts();
     $cf_descs      = Request::getArray('cf_desc', [], 'POST');
     foreach (Request::getArray('files', [], 'POST') as $filename => $file_path) {
         //只接受批次目錄下的單層檔名，阻擋 ../ 等路徑穿越
@@ -205,9 +206,11 @@ function tad_uploader_batch_import()
         if ('' === $file_path || '.' === $file_path || '..' === $file_path || strpbrk($file_path, "/\\\0") !== false) {
             continue;
         }
-        //比照上傳的預設白名單，擋掉 .php 等可執行檔
+        //與表單上傳使用同一份允許清單，擋掉 .php 等可執行檔
         $ext = strtolower((string) pathinfo($file_path, PATHINFO_EXTENSION));
-        if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'zip', 'rar', '7z', 'mp3', 'wav', 'mp4', 'm4v', 'mov', 'avi', 'webm'], true)) {
+        if (!in_array($ext, $allow_exts, true)) {
+            //列為錯誤，讓使用者知道原因，並保留批次目錄內的原檔
+            $upload_errors[] = sprintf(_TADFILES_ERR_FILE, $file_path, _TADFILES_ERR_TYPE);
             continue;
         }
 
@@ -235,7 +238,7 @@ function tad_uploader_batch_import()
         //複製匯入單一檔案：第二參數是「新檔名」（存入 original_filename），不可傳伺服器路徑
         cleanup_if_no_file($cfsn);
         try {
-            $tad_files->item('cfsn', $cfsn)->import($file_src, $file_path, description: '' !== $cf_desc ? $cf_desc : null);
+            $tad_files->item('cfsn', $cfsn)->import($file_src, $file_path, ...Tools::upload_rules($file_path), description: '' !== $cf_desc ? $cf_desc : null);
         } catch (TadFilesException $e) {
             $upload_errors[] = $e->getMessage();
             continue;

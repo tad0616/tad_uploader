@@ -91,7 +91,7 @@ function add_tad_uploader_file()
 
             cleanup_if_no_file($cfsn);
             try {
-                $tad_files->item('cfsn', $cfsn)->store($upload_file, maxWidth: 1280, thumbWidth: 120, description: $cf_desc);
+                $tad_files->item('cfsn', $cfsn)->store($upload_file, ...Tools::upload_rules($upload_file['name']), maxWidth: 1280, thumbWidth: 120, description: $cf_desc);
             } catch (TadFilesException $e) {
                 $upload_errors[] = $e->getMessage();
             }

@@ -101,4 +101,12 @@ $modversion['config'] = [
         'options' => [_MI_SHOW_MODE_MORE => 'more', _MI_SHOW_MODE_ICON => 'icon'],
         'default' => 'more',
     ],
+    [
+        'name' => 'allow_exts',
+        'title' => '_MI_TADUP_ALLOW_EXTS',
+        'description' => '_MI_TADUP_ALLOW_EXTS_DESC',
+        'formtype' => 'textarea',
+        'valuetype' => 'text',
+        'default' => 'pdf;jpg;jpeg;png;gif;bmp;webp;doc;docx;xls;xlsx;ppt;pptx;odt;ods;odp;txt;csv;zip;rar;7z;mp3;wav;mp4;m4v;mov;avi;webm',
+    ],
 ];

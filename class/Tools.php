@@ -3,6 +3,7 @@
 namespace XoopsModules\Tad_uploader;
 
 use XoopsModules\Tadtools\TadFiles;
+use XoopsModules\Tadtools\TadUpFilesMime;
 use XoopsModules\Tadtools\Utility;
 
 /**
@@ -18,6 +19,42 @@ class Tools
         }
 
         return TadFiles::module('tad_uploader', '/user_' . (int) $uid, hashed: true);
+    }
+
+    //偏好設定允許上傳的副檔名；留空或尚未更新模組時使用 tadtools 的預設清單
+    public static function allow_exts(): array
+    {
+        global $xoopsModuleConfig;
+
+        $setting = strtolower((string) ($xoopsModuleConfig['allow_exts'] ?? ''));
+        $exts    = preg_split('/[^a-z0-9_+-]+/', $setting, -1, PREG_SPLIT_NO_EMPTY);
+        if (empty($exts)) {
+            $exts = explode(';', TadUpFilesMime::DEFAULT_ALLOW_EXTS);
+        }
+
+        //php 等伺服器可執行的類型，即使填入設定也不接受
+        return array_values(array_unique(array_filter($exts, static fn($ext) => TadUpFilesMime::isAllowedUploadName("file.{$ext}"))));
+    }
+
+    //選檔視窗的篩選，例如 .pdf,.exe
+    public static function accept_exts(): string
+    {
+        return implode(',', array_map(static fn($ext) => ".{$ext}", self::allow_exts()));
+    }
+
+    //依檔名決定 TadFiles 儲存時的 allow／deny
+    public static function upload_rules(string $filename): array
+    {
+        $exts = self::allow_exts();
+        $ext  = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        //管理員額外開放的類型（如 exe）在 tadtools 的 MIME 對照表不完整，各 PHP 版本辨識結果也不同，故只比對副檔名；
+        //伺服器可執行的檔名（含 x.php.exe）與 PHP 內容仍由 tadtools 擋下
+        if (in_array($ext, $exts, true) && !in_array($ext, explode(';', TadUpFilesMime::DEFAULT_ALLOW_EXTS), true)) {
+            return ['allow' => "{$ext};all", 'deny' => ''];
+        }
+
+        return ['allow' => implode(';', $exts), 'deny' => TadUpFilesMime::DEFAULT_DENY_EXTS];
     }
 
     //檢查有無權限
