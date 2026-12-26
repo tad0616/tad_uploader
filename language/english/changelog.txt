@@ -1,4 +1,4 @@
-Tad Uploader 5.3 (Released 2026-12-24)
+Tad Uploader 5.3 (Released 2026-12-26)
 ==================================================================
 1. Attachments now use the new attachment tool; TadTools 4.1.3 or later is required
 2. When uploading several files at once, files that break the rules no longer stop the others from being uploaded, and the message tells which file has a problem
