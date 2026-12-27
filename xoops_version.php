@@ -4,7 +4,7 @@ global $xoopsConfig;
 
 //---模組基本資訊---//
 $modversion['name'] = _MI_TADUP_NAME;
-$modversion['version'] = ($_SESSION['xoops_version'] ?? 0) >= 20511 ? '5.3.0-Stable' : '5.3';
+$modversion['version'] = ($_SESSION['xoops_version'] ?? 0) >= 20511 ? '5.3.1-Stable' : '5.31';
 $modversion['description'] = _MI_TADUP_DESC;
 $modversion['author'] = 'Tad(tad0616@gmail.com)';
 $modversion['credits'] = _MI_TADUP_CREDITS;
@@ -15,7 +15,7 @@ $modversion['image'] = "images/logo_{$xoopsConfig['language']}.png";
 $modversion['dirname'] = basename(__DIR__);
 
 //---模組狀態資訊---//
-$modversion['release_date'] = '2026-12-26'; // release date: 2026-12-26, v5.3
+$modversion['release_date'] = '2026-12-27'; // release: 2026-12-27 v5.3.1
 $modversion['module_website_url'] = 'https://tad0616.net/';
 $modversion['module_website_name'] = _MI_TAD_WEB;
 $modversion['module_status'] = 'release';
