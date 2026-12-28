@@ -1,7 +1,12 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\Utility;
-
+if (!class_exists('XoopsModules\Tadtools\Utility') && defined('XOOPS_ROOT_PATH') && file_exists(XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php')) {
+    require_once XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
+}
+if (file_exists(__DIR__ . '/preloads/autoloader.php')) {
+    require_once __DIR__ . '/preloads/autoloader.php';
+}
 $to_cat_sn = Request::getInt('of_cat_sn');
 
 $and_sn = (empty($to_cat_sn)) ? '' : "?cat_sn=$to_cat_sn";
