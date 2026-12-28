@@ -1,6 +1,7 @@
-Tad Uploader 5.3.1 (Released 2026-12-27)
+Tad Uploader 5.3.1 (Released 2026-12-28)
 ==================================================================
 1. Fixed an issue where the module falsely prompted to upgrade TadTools even when a newer version was already installed
+2. Fix XOOPS 2.7.7 autoloader compatibility for module and tadtools classes
 
 Tad Uploader 5.3 (Released 2026-12-26)
 ==================================================================
